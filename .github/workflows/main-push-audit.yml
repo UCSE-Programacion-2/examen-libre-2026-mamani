@@ -1,0 +1,49 @@
+name: "Main Push Audit (PR & Fecha Limite)"
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  audit-main-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Auditar origen PR y fecha limite (15/12/2026 23:59 ART)
+        shell: bash
+        env:
+          HEAD_SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          SUBJECT="$(git log -1 --format=%s "$HEAD_SHA")"
+          echo "Ultimo commit en main: $SUBJECT"
+
+          # Permitir commit inicial de catedra
+          if [[ "$SUBJECT" == chore\(initial-setup\):* ]]; then
+            echo "OK: Commit inicial de catedra."
+            exit 0
+          fi
+
+          # 1. Verificar si el commit corresponde a un Pull Request asociado
+          PR_COUNT=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" --jq 'length' || echo "0")
+          if [ "$PR_COUNT" -eq 0 ]; then
+            echo "::error::Se detecto un push directo a 'main' sin Pull Request asociado. Trabaja siempre en ramas y fusiona via Pull Request."
+            exit 1
+          fi
+
+          # 2. Verificar deadline 15/12/2026 23:59:59 UTC-3 (2026-12-16T02:59:59Z)
+          NOW_EPOCH=$(date -u +%s)
+          DEADLINE_EPOCH=$(date -u -d "2026-12-16T02:59:59Z" +%s)
+          if [ "$NOW_EPOCH" -gt "$DEADLINE_EPOCH" ]; then
+            echo "::error::Push en 'main' posterior al cierre de codigo (15/12/2026 23:59 ART). Recorda que el Video Demo del 16/12 se entrega solo comentando el Issue #22."
+            exit 1
+          fi
+
+          echo "OK: Cambio en main ingresado via PR ($PR_COUNT) y dentro de fecha limite."

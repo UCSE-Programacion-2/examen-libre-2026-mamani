@@ -1,0 +1,117 @@
+### Colección de Pruebas HTTP — Curl & Milanesa (Extensión REST Client de VS Code)
+### Completar y verificar todos los casos en el Issue #15 (Etapa 2)
+
+@baseUrl = http://localhost:4000/api
+@adminToken = REEMPLAZAR_CON_TOKEN_ADMIN
+@userToken = REEMPLAZAR_CON_TOKEN_USER
+@productId = REEMPLAZAR_CON_OBJECT_ID
+
+### 1. Health Check (200)
+GET {{baseUrl}}/health
+
+### 2. Registro de usuario nuevo (201)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Cliente Demo",
+  "email": "nuevo@curl-y-milanesa.test",
+  "password": "Password123!"
+}
+
+### 3. Login como Admin (200 — copiar token a @adminToken)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@curl-y-milanesa.test",
+  "password": "AdminPassword123!"
+}
+
+### 4. Login con credenciales inválidas (401)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@curl-y-milanesa.test",
+  "password": "ClaveIncorrecta"
+}
+
+### 5. Listar todos los productos (200)
+GET {{baseUrl}}/products
+
+### 6. Listar productos con filtros del dominio (200)
+GET {{baseUrl}}/products?rubro=rotiseria&minProtein=30&maxPrice=15000
+
+### 7. Detalle de producto por ID válido (200)
+GET {{baseUrl}}/products/{{productId}}
+
+### 8. Detalle con ObjectId inválido (400)
+GET {{baseUrl}}/products/id-invalido-123
+
+### 9. Crear producto SIN token (401)
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "name": "Milanesa Napolitana Proteica",
+  "price": 9800,
+  "category": "minutas-rotiseria",
+  "rubro": "rotiseria",
+  "description": "Pechuga grillada empanada en avena con salsa casera y mozzarella magra.",
+  "image": "https://placehold.co/600x400?text=Milanesa+Proteica",
+  "caloriasAprox": 640,
+  "proteinasGramos": 52,
+  "porcionOTipo": "Individual",
+  "stock": 25
+}
+
+### 10. Crear producto con token USER no admin (403)
+POST {{baseUrl}}/products
+Content-Type: application/json
+Authorization: Bearer {{userToken}}
+
+{
+  "name": "Milanesa Napolitana Proteica",
+  "price": 9800,
+  "category": "minutas-rotiseria",
+  "rubro": "rotiseria",
+  "description": "Pechuga grillada empanada en avena con salsa casera y mozzarella magra.",
+  "image": "https://placehold.co/600x400?text=Milanesa+Proteica",
+  "caloriasAprox": 640,
+  "proteinasGramos": 52,
+  "porcionOTipo": "Individual",
+  "stock": 25
+}
+
+### 11. Crear producto con token ADMIN (201)
+POST {{baseUrl}}/products
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "name": "Milanesa Napolitana Proteica",
+  "price": 9800,
+  "category": "minutas-rotiseria",
+  "rubro": "rotiseria",
+  "description": "Pechuga grillada empanada en avena con salsa casera y mozzarella magra.",
+  "image": "https://placehold.co/600x400?text=Milanesa+Proteica",
+  "caloriasAprox": 640,
+  "proteinasGramos": 52,
+  "porcionOTipo": "Individual",
+  "stock": 25
+}
+
+### 12. Editar producto con token ADMIN (200)
+PUT {{baseUrl}}/products/{{productId}}
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "price": 12500,
+  "stock": 20
+}
+
+### 13. Eliminar producto con token ADMIN (200)
+DELETE {{baseUrl}}/products/{{productId}}
+Authorization: Bearer {{adminToken}}

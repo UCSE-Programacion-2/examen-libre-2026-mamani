@@ -1,0 +1,11 @@
+{
+  "recommendations": [
+    "ms-vscode.live-server",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "stylelint.vscode-stylelint",
+    "usernamehw.errorlens",
+    "deque-systems.vscode-axe-linter",
+    "bradlc.vscode-tailwindcss"
+  ]
+}

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Bloquea push directo a la rama main para reforzar el trabajo en ramas y Pull Requests
+
+while read local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "ERROR: Push directo a 'main' bloqueado por regla de catedra."
+    echo "Crea una rama (ej: git checkout -b feat/mi-tarea), subi esa rama y abri un Pull Request en GitHub."
+    exit 1
+  fi
+done
+
+exit 0

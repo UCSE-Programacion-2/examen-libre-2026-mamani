@@ -1,0 +1,55 @@
+name: "PR Guardrails (Examen Libre)"
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+jobs:
+  validate-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validar trazabilidad minima del PR
+        shell: bash
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -e
+          BODY_FILE="$(mktemp)"
+          printf "%s" "$PR_BODY" > "$BODY_FILE"
+
+          ERRORS=0
+
+          if ! grep -Eiq 'Closes #[0-9]+' "$BODY_FILE"; then
+            echo "ERROR: Falta 'Closes #N' en el cuerpo del PR para vincular el Issue."
+            ERRORS=1
+          fi
+
+          if ! grep -Eiq 'Etapa [0-3]|Sprint [0-3]' "$BODY_FILE"; then
+            echo "ERROR: Falta indicar la Etapa (Etapa 0, Etapa 1, Etapa 2 o Etapa 3) en el cuerpo del PR."
+            ERRORS=1
+          fi
+
+          if ! grep -Eiq '## Uso de IA' "$BODY_FILE"; then
+            echo "ERROR: Falta la seccion '## Uso de IA' en la descripcion del PR."
+            ERRORS=1
+          fi
+
+          CHANGED_FILES=$(git diff --name-only "$BASE_SHA..$HEAD_SHA" | wc -l | tr -d ' ')
+          echo "Archivos modificados en este PR: $CHANGED_FILES"
+          if [ "$CHANGED_FILES" -gt 20 ]; then
+            echo "::warning::Este PR modifica $CHANGED_FILES archivos. Recorda trabajar de forma incremental (1 Issue = 1 Rama = 1 PR) para mantener trazabilidad."
+          fi
+
+          if [ "$ERRORS" -ne 0 ]; then
+            echo "Corregi la descripcion del PR usando el template del repositorio."
+            exit 1
+          fi
+
+          echo "OK: PR cumple con la trazabilidad minima del Examen Libre."
