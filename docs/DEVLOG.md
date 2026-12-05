@@ -9,9 +9,14 @@
 ---
 
 ## Etapa 0 — Setup e Identidad (Issues #1–#2)
-* **PRs cerrados:** `#...`
-* **Resumen técnico y decisiones iniciales:** *(Completar)*
-* **Uso y validación de IA:** *(Indicar si usaste IA, qué sugirió y cómo lo verificaste)*
+* **PRs cerrados:** `#1`
+* **Resumen técnico y decisiones iniciales:**
+  * Instalé los git hooks con `node scripts/install-git-hooks.mjs` (2 hooks instalados).
+  * Catálogo base en `docs/catalogo-base.md`: 12 productos, 4 por categoría (8 de rotisería y 4 de gimnasio), con precios, valores nutricionales y stock ficticios.
+  * En el catálogo muestro Porción, Duración y Unidad por separado para facilitar la lectura; en el modelo se mantiene el campo único `porcionOTipo` que exige la consigna.
+* **Uso y validación de IA:**
+  * Usé Claude (IA). Me ayudó en el maquetado o armado de archivos markdown
+  * Verificación propia: a traves de la extension Markdown Preview pude validar el armado correcto del archivo
 
 ---
 
