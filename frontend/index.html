@@ -2,8 +2,20 @@
 <html lang="es-AR">
   <head>
     <meta charset="UTF-8" />
+    <meta
+      name="description"
+      content="Catálogo de productos de gimnasio y rotisería de Curl &amp; Milanesa."
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Curl &amp; Milanesa</title>
+    <title>Catálogo — Curl &amp; Milanesa</title>
+    <!-- La CSP limita recursos; frame-ancestors y X-Frame-Options requieren cabeceras HTTP, no meta. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <!-- Evita enviar la ruta de origen a otros sitios. -->
+    <meta name="referrer" content="same-origin" />
+    <script src="./src/utils/theme-boot.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -19,19 +31,118 @@
     <link rel="stylesheet" href="./styles/components/forms.css" />
     <link rel="stylesheet" href="./styles/components/cards.css" />
     <link rel="stylesheet" href="./styles/components/error-state.css" />
-    <link rel="stylesheet" href="./styles/components/modal.css" />
-    <link rel="stylesheet" href="./styles/components/tables.css" />
-    <link rel="stylesheet" href="./styles/components/accordion.css" />
+    <link rel="stylesheet" href="./styles/pages/catalog.css" />
     <noscript><link rel="stylesheet" href="./styles/base/noscript.css" /></noscript>
+    <link rel="stylesheet" href="./styles/components/modal.css" />
   </head>
   <body>
+    <a class="skip-link" href="#app-main">Saltar al contenido principal</a>
+    <header class="navbar" id="site-header"></header>
+
     <main id="app-main" class="app-main">
       <div class="container">
-        <h1>Curl &amp; Milanesa</h1>
-        <p>Estilos base y de componentes aplicados. Sin scripts todavía.</p>
-        <button class="button button--primary">Botón de prueba</button>
-        <span class="badge badge--accent">Insignia</span>
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero__content">
+            <p class="hero__eyebrow">SAN SALVADOR DE JUJUY · GIMNASIO + ROTISERÍA</p>
+            <h1 class="hero__title" id="hero-title">Entrená fuerte. Comé mejor.</h1>
+            <p class="hero__description">
+              Tu gimnasio de barrio con cocina propia. Sumá pases o accesorios y llevate minutas
+              cargadas de proteína real listas para retirar.
+            </p>
+            <a href="#catalogo-grid" class="button button--primary button--lg">Ver catálogo</a>
+          </div>
+          <figure>
+            <picture
+              ><source type="image/webp" srcset="./assets/hero-gym.webp" />
+              <img
+                class="hero__img"
+                src="./assets/hero-gym.jpg"
+                alt="Curl & Milanesa Gimnasio y Rotisería"
+                width="800"
+                height="500"
+                fetchpriority="high"
+            /></picture>
+          </figure>
+        </section>
+
+        <aside class="promo-banner promo-banner--dark" data-reveal>
+          <div class="promo-banner__content">
+            <span class="badge badge--accent">COMBO PUMP &amp; MILA</span>
+            <h2 class="promo-banner__title">10% OFF automático en todo tu pedido</h2>
+            <p class="promo-banner__text">
+              Sumando al menos <strong>1 producto de Gimnasio + 1 producto de Rotisería</strong> en
+              tu carrito.
+            </p>
+          </div>
+          <a href="./src/views/carrito/carrito.html" class="button button--primary"
+            >Revisar mi combo</a
+          >
+        </aside>
+
+        <section class="filter-bar" aria-labelledby="filter-title" data-reveal>
+          <h2 class="filter-bar__heading" id="filter-title">Filtrar catálogo</h2>
+          <!-- Es un div y no un form: los filtros se aplican al cambiar cada control,
+             así que Enter no debe recargar la página. -->
+          <div class="filter-bar__grid filter-bar__grid--catalog">
+            <div class="filter-bar__field">
+              <label class="filter-bar__label" for="filter-rubro">Rubro</label>
+              <select class="form-field__select" id="filter-rubro">
+                <option value="Todos">Todos</option>
+                <option value="rotiseria">Rotisería</option>
+                <option value="gimnasio">Gimnasio</option>
+              </select>
+            </div>
+            <div class="filter-bar__field">
+              <label class="filter-bar__label" for="filter-categoria">Categoría</label>
+              <select class="form-field__select" id="filter-categoria">
+                <option value="Todas">Todas</option>
+                <option value="minutas-rotiseria">Minutas Rotisería</option>
+                <option value="viandas-fitness">Viandas Fitness</option>
+                <option value="gimnasio-pases">Gimnasio y Pases</option>
+              </select>
+            </div>
+            <div class="filter-bar__field">
+              <label class="filter-bar__label" for="filter-proteina">Proteína mínima (g)</label>
+              <select class="form-field__select" id="filter-proteina">
+                <option value="0">Cualquiera</option>
+                <option value="25">25g o más</option>
+                <option value="40">40g o más</option>
+                <option value="50">50g o más</option>
+              </select>
+            </div>
+            <div class="filter-bar__field">
+              <label class="filter-bar__label" for="filter-precio">Precio máximo (ARS)</label>
+              <input
+                class="form-field__input"
+                type="number"
+                id="filter-precio"
+                min="0"
+                step="500"
+                placeholder="Ej. 15000"
+              />
+            </div>
+            <div class="filter-bar__field">
+              <button
+                type="button"
+                class="button button--outline button--full"
+                id="filter-reset-btn"
+              >
+                Limpiar filtros
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section id="catalogo-grid" aria-labelledby="catalog-title" data-reveal>
+          <div class="section-header">
+            <h2 id="catalog-title">Productos disponibles</h2>
+            <span class="u-text-secondary u-text-sm" id="catalog-count"></span>
+          </div>
+          <div class="product-grid" id="product-grid"></div>
+        </section>
       </div>
     </main>
+    <footer class="footer" id="site-footer"></footer>
+    <script type="module" src="./src/views/catalog/catalog.js"></script>
   </body>
 </html>
