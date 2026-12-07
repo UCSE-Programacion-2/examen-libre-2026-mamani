@@ -1,0 +1,137 @@
+/**
+ * account.js — LÓGICA DE "MI CUENTA" (pages/mi-cuenta.html).
+ *
+ * Responsabilidades:
+ *   1. Mostrar nombre, email e inicial (avatar) del usuario.
+ *   2. Dibujar el historial de pedidos con su estado y su total.
+ *   3. "Repetir pedido": vuelve a poner esos productos en el carrito.
+ *   4. "Cerrar sesión": borra la sesión y vuelve al login.
+ */
+
+import { getUser, logoutUser } from '../../api/session.js';
+import { getOrders } from '../../api/orders.js';
+import { statusBadge } from '../../components/badge.js';
+import { addToCart } from '../../api/cart.js';
+import { formatARS } from '../../utils/utils.js';
+import { html } from '../../utils/html.js';
+import { initLayout } from '../../components/layout.js';
+import { showToast } from '../../components/toast.js';
+
+// isSubpage:true porque esta página está dentro de /pages.
+initLayout({ activePage: 'mi-cuenta', isSubpage: true });
+
+/* ── Datos del usuario ───────────────────────────────────────────────── */
+
+/** Usuario actual. Si nadie inició sesión, el guest tiene name/email vacíos. */
+const user = getUser();
+/**
+ * Nombre a mostrar. Un visitante sin sesión ve un nombre de demostración.
+ * (Dato de muestra: no es un usuario real.)
+ */
+const displayName = user.isAuthenticated ? user.name : 'Mateo Quispe';
+/** Email a mostrar, con la misma lógica que el nombre. */
+const displayEmail = user.isAuthenticated ? user.email : 'mateo.quispe@jujuy.com';
+
+/**
+ * Inicial(es) del nombre para el avatar. "Lucía Aramayo" → "LA".
+ * @param {string} name - Nombre completo.
+ * @returns {string} Hasta dos letras en mayúscula.
+ */
+function initialsOf(name) {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+/* ── Pintado de datos de perfil ──────────────────────────────────────── */
+
+document.getElementById('account-name').textContent = displayName; // textContent: sin riesgo de HTML
+document.getElementById('account-email').textContent = displayEmail;
+document.getElementById('account-avatar').textContent = initialsOf(displayName);
+
+/* ── Historial de pedidos ────────────────────────────────────────────── */
+
+/** Contenedor donde se dibujan las tarjetas de pedido. */
+const ordersList = document.getElementById('account-orders-list');
+/** Todos los pedidos guardados (del más nuevo al más viejo). */
+const orders = getOrders();
+
+/**
+ * Dibuja una tarjeta de pedido: encabezado, líneas, ahorro y total.
+ * @param {Object} order - Pedido con id, date, status, items, hasCombo, savings y total.
+ * @returns {SafeHtml} Tarjeta ya escapada.
+ */
+function orderCardTemplate(order) {
+  // html`` escapa id, fecha, estado y nombres de producto.
+  return html` <article class="card order-card">
+    <div class="order-card__header">
+      <div>
+        <h3 class="order-card__id">Pedido #${order.id}</h3>
+        <p class="order-card__meta">${order.date}</p>
+      </div>
+      <div class="order-card__badges">
+        ${order.hasCombo
+          ? html`<span class="badge badge--accent">Combo Pump &amp; Mila (-10%)</span>`
+          : ''}
+        ${statusBadge(order.status)}
+      </div>
+    </div>
+
+    <!-- Líneas del pedido: cantidad × nombre y subtotal de la línea -->
+    <div class="order-card__items">
+      ${order.items.map(
+        (i) =>
+          html` <div class="order-card__item-row">
+            <span>${Number(i.qty)}× ${i.name}</span>
+            <strong>${formatARS(i.price * i.qty)}</strong>
+          </div>`,
+      )}
+    </div>
+
+    <div class="order-card__footer">
+      <div>
+        ${order.hasCombo
+          ? html`<p class="order-card__savings">Ahorro Combo: -${formatARS(order.savings)}</p>`
+          : ''}
+        <p class="order-card__total">Total: ${formatARS(order.total)}</p>
+      </div>
+      <button type="button" class="button button--outline button--sm" data-repeat="${order.id}">
+        Repetir pedido
+      </button>
+    </div>
+  </article>`;
+}
+
+ordersList.innerHTML = orders.map(orderCardTemplate).join('');
+
+/**
+ * "Repetir pedido": agrega al carrito cada producto del pedido original.
+ * Si algún producto ya no tiene stock, avisa cuántos se pudieron agregar.
+ */
+ordersList.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-repeat]');
+  if (!btn) return;
+
+  const order = orders.find((o) => o.id === btn.dataset.repeat);
+  if (!order) return;
+
+  const results = order.items.map((i) => addToCart(i.productId, i.qty));
+  const addedCount = results.filter(Boolean).length;
+
+  if (addedCount === 0) {
+    // El aviso temporal explica por qué no se repitió el pedido.
+    showToast('Esos productos ya no tienen stock disponible.');
+    return;
+  }
+});
+
+/* ── Cerrar sesión ───────────────────────────────────────────────────── */
+
+document.getElementById('logout-btn')?.addEventListener('click', () => {
+  logoutUser(); // vuelve el usuario a invitado
+  window.location.href = '../auth/auth.html';
+});
