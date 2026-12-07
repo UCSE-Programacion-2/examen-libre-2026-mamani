@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="description" content="Servicio no disponible. Curl &amp; Milanesa." />
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>503 Servicio no disponible — Curl &amp; Milanesa</title>
+    <!-- La CSP limita recursos; frame-ancestors y X-Frame-Options requieren cabeceras HTTP, no meta. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <!-- Evita enviar la ruta de origen a otros sitios. -->
+    <meta name="referrer" content="same-origin" />
+    <script src="../../utils/theme-boot.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../../../styles/base/reset.css" />
+    <link rel="stylesheet" href="../../../styles/base/tokens.css" />
+    <link rel="stylesheet" href="../../../styles/base/global.css" />
+    <link rel="stylesheet" href="../../../styles/components/navbar.css" />
+    <link rel="stylesheet" href="../../../styles/components/footer.css" />
+    <link rel="stylesheet" href="../../../styles/components/buttons-badges.css" />
+    <link rel="stylesheet" href="../../../styles/components/cards.css" />
+    <link rel="stylesheet" href="../../../styles/components/error-state.css" />
+    <noscript><link rel="stylesheet" href="../../../styles/base/noscript.css" /></noscript>
+    <link rel="stylesheet" href="../../../styles/components/modal.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#app-main">Saltar al contenido principal</a>
+    <header class="navbar" id="site-header"></header>
+
+    <main id="app-main" class="app-main">
+      <div class="container container--sm">
+        <article class="card error-state">
+          <div class="error-state__icon-wrap error-state__icon-wrap--info" aria-hidden="true">
+            <strong>503</strong>
+          </div>
+          <span class="badge badge--info">Error 503</span>
+          <p class="error-state__code">503</p>
+          <h1 class="error-state__title">Sin conexión o en mantenimiento</h1>
+          <p class="error-state__description">
+            Estamos actualizando el catálogo o se interrumpió tu conexión a internet. Verificá tu
+            red o volvé a intentar en unos minutos.
+          </p>
+
+          <div class="error-state__sections">
+            <section class="error-state__section" aria-labelledby="causas-503">
+              <h2 class="error-state__subtitle" id="causas-503">Posibles causas</h2>
+              <ul class="error-state__list">
+                <li>Estamos haciendo mantenimiento del sitio.</li>
+                <li>Tu conexión a internet se cortó.</li>
+              </ul>
+            </section>
+            <section class="error-state__section" aria-labelledby="recomendaciones-503">
+              <h2 class="error-state__subtitle" id="recomendaciones-503">Recomendaciones</h2>
+              <ul class="error-state__list">
+                <li>Verificá que el Wi-Fi o los datos móviles funcionen.</li>
+                <li>Volvé a intentar en unos minutos.</li>
+              </ul>
+            </section>
+          </div>
+
+          <div class="error-state__actions">
+            <button type="button" class="button button--primary" data-retry>Recargar página</button
+            ><a href="../../../index.html" class="button button--outline">Ir al inicio</a>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <footer class="footer" id="site-footer"></footer>
+
+    <script type="module" src="./error-page.js"></script>
+  </body>
+</html>
