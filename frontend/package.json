@@ -15,7 +15,8 @@
     "lint:css:fix": "stylelint \"**/*.css\" --fix --allow-empty-input",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "start": "node scripts/servidor.mjs"
+    "start": "node ../scripts/servidor.mjs",
+    "test": "node --test \"src/scripts/tests/*.test.mjs\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

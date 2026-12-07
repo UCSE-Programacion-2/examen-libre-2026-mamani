@@ -20,7 +20,11 @@
     "property-no-unknown": true,
     "selector-type-no-unknown": true,
     "no-duplicate-selectors": true,
-    "no-empty-source": null
+    "no-empty-source": null,
+    "selector-class-pattern": [
+      "^[a-z][a-z0-9]*(-[a-z0-9]+)*(__[a-z0-9]+(-[a-z0-9]+)*)?(--[a-z0-9]+(-[a-z0-9]+)*)?$",
+      { "message": "Clase en BEM (bloque__elemento--modificador, kebab-case)" }
+    ]
   },
   "ignoreFiles": [
     "**/*.js",

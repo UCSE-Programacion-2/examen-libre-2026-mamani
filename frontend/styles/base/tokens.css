@@ -1,6 +1,6 @@
 :root {
-  --color-white: #ffffff;
-  --color-black: #000000;
+  --color-white: #fff;
+  --color-black: #000;
 
   --color-primary: #b71c1c;
   --color-primary-hover: #991515;
@@ -11,7 +11,7 @@
 
   --color-bg: #faf8f5;
   --color-bg-alt: #f3efea;
-  --color-surface: #ffffff;
+  --color-surface: #fff;
   --color-surface-hover: #f9f7f4;
 
   --color-text: #1c1917;
@@ -40,7 +40,7 @@
   --color-danger-hover: #fecaca;
   --color-secondary-hover: #292524;
 
-  --font-display: 'Barlow Condensed', 'Oswald', Impact, sans-serif;
+  --font-display: 'Barlow Condensed', 'Oswald', impact, sans-serif;
   --font-body: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 
   --text-xs: 0.75rem;
@@ -80,9 +80,9 @@
   --radius-xl: 16px;
   --radius-full: 9999px;
 
-  --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05);
-  --shadow-md: 0 4px 12px rgba(28, 25, 23, 0.08);
-  --shadow-lg: 0 10px 24px rgba(28, 25, 23, 0.12);
+  --shadow-sm: 0 1px 2px rgb(28, 25, 23, 0.05);
+  --shadow-md: 0 4px 12px rgb(28, 25, 23, 0.08);
+  --shadow-lg: 0 10px 24px rgb(28, 25, 23, 0.12);
 
   --container-sm: 560px;
   --container-lg: 1024px;
@@ -106,7 +106,7 @@
   color-scheme: light;
 }
 
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   color-scheme: dark;
 
   /* Marca: el rojo se mantiene; el secundario pasa a un casi negro para contrastar. */
@@ -146,7 +146,7 @@
   --color-secondary-hover: #1f1b18;
 
   /* Sombras más intensas, porque sobre fondo oscuro se notan menos. */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 10px 24px rgba(0, 0, 0, 0.6);
+  --shadow-sm: 0 1px 2px rgb(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgb(0, 0, 0, 0.5);
+  --shadow-lg: 0 10px 24px rgb(0, 0, 0, 0.6);
 }

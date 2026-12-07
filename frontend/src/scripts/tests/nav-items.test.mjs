@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getNavItems, accountItem } from '../../frontend/src/components/nav-items.js';
+import { getNavItems, accountItem } from '../../../src/components/nav-items.js';
 
 const ADMIN_IDS = ['admin-inventario', 'admin-ventas'];
 const base = { prefix: '', pages: 'src/views/' };

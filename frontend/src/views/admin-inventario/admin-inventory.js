@@ -66,9 +66,11 @@ function initInventoryPage() {
       <td>${CATEGORY_LABELS[p.category] || p.category}</td>
       <td><strong>${formatARS(p.price)}</strong></td>
       <td>
-        ${p.proteinasGramos > 0
-          ? html`<span class="badge badge--accent">${Number(p.proteinasGramos)}g</span>`
-          : '—'}
+        ${
+          p.proteinasGramos > 0
+            ? html`<span class="badge badge--accent">${Number(p.proteinasGramos)}g</span>`
+            : '—'
+        }
       </td>
       <td>
         <div class="data-table__actions">
@@ -111,9 +113,11 @@ function initInventoryPage() {
         <strong>${formatARS(p.price)} · Stock: ${Number(p.stock)}</strong>
         <span
           >Proteínas:
-          ${p.proteinasGramos > 0
-            ? html`<span class="badge badge--accent">${Number(p.proteinasGramos)}g</span>`
-            : '—'}</span
+          ${
+            p.proteinasGramos > 0
+              ? html`<span class="badge badge--accent">${Number(p.proteinasGramos)}g</span>`
+              : '—'
+          }</span
         >
       </div>
       <div class="data-mobile-card__actions">

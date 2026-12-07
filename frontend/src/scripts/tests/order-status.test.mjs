@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ORDER_STATUS, ORDER_STATUSES } from '../../frontend/src/api/data.js';
+import { ORDER_STATUS, ORDER_STATUSES } from '../../../src/api/data.js';
 
 test('ORDER_STATUS usa las etiquetas que ve la persona', () => {
   assert.deepEqual(ORDER_STATUS, {

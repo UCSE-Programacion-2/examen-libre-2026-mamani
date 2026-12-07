@@ -129,9 +129,11 @@ function renderProduct(p) {
       <!-- Etiquetas: rubro, categoría y proteína -->
       <div class="product-detail__badges">
         <span class="badge badge--neutral">${rubroLabel} · ${catLabel}</span>
-        ${p.proteinasGramos > 0
-          ? html`<span class="badge badge--accent">${Number(p.proteinasGramos)}g proteína</span>`
-          : ''}
+        ${
+          p.proteinasGramos > 0
+            ? html`<span class="badge badge--accent">${Number(p.proteinasGramos)}g proteína</span>`
+            : ''
+        }
       </div>
 
       <h1>${nombre}</h1>

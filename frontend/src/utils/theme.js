@@ -100,7 +100,9 @@ export function setupThemeToggle() {
     syncToggleButton(button, next);
     try {
       localStorage.setItem(STORAGE_KEY, next); // recordamos la elección para próximas visitas
-    } catch {}
+    } catch {
+      // Sin localStorage (modo privado o bloqueado): el tema vale solo para esta visita.
+    }
   });
 
   // Si la persona nunca eligió tema, reaccionamos a cambios del sistema.

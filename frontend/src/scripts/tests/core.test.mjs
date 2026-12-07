@@ -1,11 +1,11 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
-import * as productsMod from '../../frontend/src/api/products.js';
-import * as cartMod from '../../frontend/src/api/cart.js';
-import * as ordersMod from '../../frontend/src/api/orders.js';
-import * as sessionMod from '../../frontend/src/api/session.js';
-import * as accountsMod from '../../frontend/src/api/accounts.js';
+import * as productsMod from '../../../src/api/products.js';
+import * as cartMod from '../../../src/api/cart.js';
+import * as ordersMod from '../../../src/api/orders.js';
+import * as sessionMod from '../../../src/api/session.js';
+import * as accountsMod from '../../../src/api/accounts.js';
 const storage = {
   ...productsMod,
   ...cartMod,
@@ -13,8 +13,7 @@ const storage = {
   ...sessionMod,
   ...accountsMod,
 };
-import * as utils from '../../frontend/src/utils/utils.js';
-import * as validation from '../../frontend/src/api/validation.js';
+import * as validation from '../../../src/api/validation.js';
 
 const values = new Map();
 globalThis.localStorage = {

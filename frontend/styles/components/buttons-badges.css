@@ -1,13 +1,13 @@
 .button--loading::after,
-.button[aria-busy="true"]::after {
-  content: "";
+.button[aria-busy='true']::after {
+  content: '';
   width: 1em;
   height: 1em;
   flex: none;
-  border: 2px solid currentColor;
+  border: 2px solid currentcolor;
   border-right-color: transparent;
   border-radius: 50%;
-  animation: button-spin .7s linear infinite;
+  animation: button-spin 0.7s linear infinite;
 }
 
 @keyframes button-spin {
@@ -17,9 +17,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   .button--loading::after,
-  .button[aria-busy="true"]::after {
+  .button[aria-busy='true']::after {
     animation: none;
   }
 }
@@ -36,7 +35,9 @@
   font-weight: var(--font-semibold);
   border: 1px solid transparent;
   white-space: nowrap;
-  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
 }
 
 .button:disabled {

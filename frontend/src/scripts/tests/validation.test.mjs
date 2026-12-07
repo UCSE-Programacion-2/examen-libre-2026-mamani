@@ -6,7 +6,7 @@ import {
   isValidPassword,
   validateRegistration,
   validateProduct,
-} from '../../frontend/src/api/validation.js';
+} from '../../../src/api/validation.js';
 
 test('isValidName exige 3 caracteres sin contar espacios de los extremos', () => {
   assert.equal(isValidName('Ana'), true);

@@ -128,9 +128,11 @@ function initSalesPage() {
       </td>
       <td>
         ${itemsSummary(o)}
-        ${o.hasCombo
-          ? html`<div class="sales-combo-badge">${badge('accent', 'Combo -10%')}</div>`
-          : ''}
+        ${
+          o.hasCombo
+            ? html`<div class="sales-combo-badge">${badge('accent', 'Combo -10%')}</div>`
+            : ''
+        }
       </td>
       <td><strong>${formatARS(o.total)}</strong></td>
       <td>${statusSelectTemplate(o)}</td>

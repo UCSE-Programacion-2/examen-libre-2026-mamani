@@ -25,7 +25,7 @@
   max-width: 50ch;
 }
 
-.hero>* {
+.hero > * {
   min-width: 0;
 }
 
@@ -78,13 +78,13 @@
   transition: transform var(--duration-normal) var(--ease-standard);
 }
 
-.product-card:hover .product-card__img {
-  transform: scale(1.03);
-}
-
 .product-card--agotado .product-card__img {
   filter: grayscale(1);
   opacity: 0.55;
+}
+
+.product-card:hover .product-card__img {
+  transform: scale(1.03);
 }
 
 /* El selector .product-card--agotado:hover usa .product-card--agotado del HTML o JS: evita resaltar con más sombra una tarjeta agotada. Cambia box-shadow; sin esta regla se pierde ese ajuste y se aplican los estilos restantes. */

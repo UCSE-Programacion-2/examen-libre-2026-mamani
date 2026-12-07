@@ -10,5 +10,7 @@
           ? 'dark'
           : 'light';
     document.documentElement.setAttribute('data-theme', tema);
-  } catch {}
+  } catch {
+    // Sin acceso a matchMedia o al DOM: queda el tema por defecto.
+  }
 })();

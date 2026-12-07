@@ -15,6 +15,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  animation: error-float 3s var(--ease-standard) infinite;
 }
 
 .error-state__icon-wrap--warning {
@@ -108,7 +109,6 @@
 }
 
 @keyframes error-float {
-
   0%,
   100% {
     transform: translateY(0);
@@ -117,10 +117,6 @@
   50% {
     transform: translateY(-6px);
   }
-}
-
-.error-state__icon-wrap {
-  animation: error-float 3s var(--ease-standard) infinite;
 }
 
 @keyframes error-fade-in {

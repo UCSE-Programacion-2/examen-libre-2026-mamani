@@ -74,9 +74,11 @@ function orderCardTemplate(order) {
         <p class="order-card__meta">${order.date}</p>
       </div>
       <div class="order-card__badges">
-        ${order.hasCombo
-          ? html`<span class="badge badge--accent">Combo Pump &amp; Mila (-10%)</span>`
-          : ''}
+        ${
+          order.hasCombo
+            ? html`<span class="badge badge--accent">Combo Pump &amp; Mila (-10%)</span>`
+            : ''
+        }
         ${statusBadge(order.status)}
       </div>
     </div>
@@ -94,9 +96,11 @@ function orderCardTemplate(order) {
 
     <div class="order-card__footer">
       <div>
-        ${order.hasCombo
-          ? html`<p class="order-card__savings">Ahorro Combo: -${formatARS(order.savings)}</p>`
-          : ''}
+        ${
+          order.hasCombo
+            ? html`<p class="order-card__savings">Ahorro Combo: -${formatARS(order.savings)}</p>`
+            : ''
+        }
         <p class="order-card__total">Total: ${formatARS(order.total)}</p>
       </div>
       <button type="button" class="button button--outline button--sm" data-repeat="${order.id}">

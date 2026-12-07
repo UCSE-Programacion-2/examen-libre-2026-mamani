@@ -82,28 +82,38 @@ function productCardTemplate(p) {
         width="400"
         height="300"
       />
-      ${p.proteinasGramos > 0
-        ? html`<span class="badge badge--accent product-card__badge"
-            >${p.proteinasGramos}g proteína</span
-          >`
-        : ''}
+      ${
+        p.proteinasGramos > 0
+          ? html`<span class="badge badge--accent product-card__badge"
+              >${p.proteinasGramos}g proteína</span
+            >`
+          : ''
+      }
     </div>
     <div class="product-card__body">
       <div><span class="badge badge--neutral">${rubro} · ${categoria}</span></div>
       <h3 class="product-card__title">${p.name}</h3>
       <p class="product-card__meta">${p.porcionOTipo} · Stock: ${Number(p.stock)}</p>
-      ${p.stock <= 3
-        ? html`<span class="badge badge--error" data-tooltip="Quedan ${Number(p.stock)} unidades"
-            >${agotado ? 'Agotado' : 'Stock bajo'}</span
-          >`
-        : ''}
+      ${
+        p.stock <= 3
+          ? html`<span class="badge badge--error" data-tooltip="Quedan ${Number(p.stock)} unidades"
+              >${agotado ? 'Agotado' : 'Stock bajo'}</span
+            >`
+          : ''
+      }
       <p class="product-card__price">${formatARS(p.price)}</p>
       <div class="product-card__actions">
-        ${agotado
-          ? html`<span class="badge badge--error">Agotado</span>`
-          : html`<button type="button" class="button button--primary button--sm" data-add="${p.id}">
-              Agregar al carrito
-            </button>`}
+        ${
+          agotado
+            ? html`<span class="badge badge--error">Agotado</span>`
+            : html`<button
+                type="button"
+                class="button button--primary button--sm"
+                data-add="${p.id}"
+              >
+                Agregar al carrito
+              </button>`
+        }
         <a
           href="src/views/producto/producto.html?id=${p.id}"
           class="button button--outline button--sm"

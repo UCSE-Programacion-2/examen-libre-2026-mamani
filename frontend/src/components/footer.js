@@ -90,7 +90,8 @@ export function renderFooter({ prefix, pages, user }) {
       <!-- Línea final: copyright y token de autoría del proyecto -->
       <div class="footer__bottom">
         <p class="footer__legal">
-          &copy; 2026 Curl &amp; Milanesa — San Salvador de Jujuy, Argentina. Todos los derechos reservados.
+          &copy; 2026 Curl &amp; Milanesa — San Salvador de Jujuy, Argentina. Todos los derechos
+          reservados.
         </p>
         <p class="footer__legal">Precios expresados en Pesos Argentinos (ARS).</p>
       </div>

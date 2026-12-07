@@ -23,10 +23,10 @@
 }
 
 .skeleton-card::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .18), transparent);
+  background: linear-gradient(90deg, transparent, rgb(255, 255, 255, 0.18), transparent);
   transform: translateX(-100%);
   animation: skeleton-shine 1.5s infinite;
   pointer-events: none;
@@ -79,7 +79,7 @@
   margin-bottom: var(--space-6);
 }
 
-.promo-banner>* {
+.promo-banner > * {
   min-width: 0;
 }
 

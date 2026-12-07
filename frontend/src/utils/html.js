@@ -15,7 +15,7 @@ export function raw(value) {
 }
 
 function render(value) {
-  if (value == null || value === false) return '';
+  if (value === null || value === undefined || value === false) return '';
   if (Array.isArray(value)) return value.map(render).join('');
   if (value instanceof SafeHtml) return value.value;
   return escapeHtml(String(value));

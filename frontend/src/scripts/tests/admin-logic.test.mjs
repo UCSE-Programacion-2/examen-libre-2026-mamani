@@ -4,7 +4,7 @@ import {
   computeKpis,
   computeBestsellers,
   filterOrders,
-} from '../../frontend/src/views/admin-ventas/sales-logic.js';
+} from '../../../src/views/admin-ventas/sales-logic.js';
 
 const orders = [
   {
