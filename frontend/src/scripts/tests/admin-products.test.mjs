@@ -78,7 +78,7 @@ test('el catálogo público sigue usando el endpoint público sin autorización'
 
   const products = await refreshProducts({ q: 'pollo' });
 
-  assert.deepEqual(seen, { path: '/api/products', query: { q: 'pollo', page: '1', pageSize: '100' }, method: 'GET', auth: undefined });
+  assert.deepEqual(seen, { path: '/api/products', query: { query: 'pollo', page: '1', pageSize: '100' }, method: 'GET', auth: undefined });
   assert.deepEqual(findProduct(9), products[0]);
   assert.equal(products[0].image, '/publica.png');
 });

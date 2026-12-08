@@ -2,17 +2,16 @@
  * catalog.js — LÓGICA DE LA PÁGINA PRINCIPAL (index.html).
  *
  * Responsabilidades:
- *   0. Cargar el catálogo desde la API antes de dibujarlo.
- *   1. Leer los filtros del formulario (rubro, categoría, proteína mínima, precio máximo).
- *   2. Filtrar la lista de productos según esos filtros.
- *   3. Dibujar las tarjetas de producto (o un mensaje si no hay resultados).
- *   4. Agregar productos al carrito desde el botón "Agregar al carrito".
+ *   0. Pedir cada página del catálogo a la API con los filtros y el orden elegidos.
+ *   1. Dibujar las tarjetas de producto (o un mensaje si no hay resultados).
+ *   2. Agregar productos al carrito desde el botón "Agregar al carrito".
  *
- * Flujo general: cada cambio en un filtro llama a render(), que vuelve a dibujar todo.
+ * La búsqueda, los filtros, el orden y la paginación se resuelven en el servidor.
  */
 
 import { CATEGORY_LABELS, RUBRO_LABELS } from '../../api/data.js';
-import { getProducts, refreshProducts } from '../../api/products.js';
+import { fetchCatalogPage } from '../../api/products.js';
+import { toApiFilters, SORT_OPTIONS } from './catalog-logic.js';
 import { addToCart } from '../../api/cart.js';
 import { formatARS, resolveImgPath } from '../../utils/utils.js';
 import { html } from '../../utils/html.js';
@@ -30,34 +29,27 @@ const grid = document.getElementById('product-grid');
 /** Texto "N productos" que se muestra encima del listado. */
 const countEl = document.getElementById('catalog-count');
 
-/**
- * Lee el valor actual de los controles de filtro y devuelve un objeto con criterios.
- * Los valores vacíos o "Todos" se traducen a "sin filtro" (0 o texto neutro).
- *
- * @returns {{rubro:string, categoria:string, minProteina:number, maxPrecio:number}}
- */
-function readFilters() {
-  return {
-    rubro: document.getElementById('filter-rubro').value, // "Todos" | "rotiseria" | "gimnasio"
-    categoria: document.getElementById('filter-categoria').value, // "Todas" | clave de categoría
-    minProteina: Number(document.getElementById('filter-proteina').value || 0),
-    maxPrecio: Number(document.getElementById('filter-precio').value || 0),
-  };
-}
+const pagination = document.getElementById('catalog-pagination');
+const prev = document.getElementById('page-prev');
+const next = document.getElementById('page-next');
+const status = document.getElementById('page-status');
+const query = document.getElementById('filter-query');
+const sort = document.getElementById('filter-sort');
+let page = 1;
+let totalPages = 1;
+let requestId = 0;
+let searchTimer;
 
-/**
- * Indica si un producto cumple todos los filtros activos.
- *
- * @param {Object} product - Producto del inventario.
- * @param {ReturnType<typeof readFilters>} filters - Criterios actuales.
- * @returns {boolean} true si el producto se muestra.
- */
-function matchesFilters(product, filters) {
-  if (filters.rubro !== 'Todos' && product.rubro !== filters.rubro) return false;
-  if (filters.categoria !== 'Todas' && product.category !== filters.categoria) return false;
-  if (filters.minProteina > 0 && product.proteinasGramos < filters.minProteina) return false;
-  if (filters.maxPrecio > 0 && product.price > filters.maxPrecio) return false;
-  return true;
+/** Lee los criterios actuales; la API recibe los valores no neutros. */
+function readState() {
+  return {
+    query: query.value,
+    rubro: document.getElementById('filter-rubro').value,
+    categoria: document.getElementById('filter-categoria').value,
+    minProteina: Number(document.getElementById('filter-proteina').value),
+    maxPrecio: Number(document.getElementById('filter-precio').value || 0),
+    sort: sort.value,
+  };
 }
 
 /**
@@ -137,43 +129,87 @@ function renderEmptyState() {
   document.getElementById('empty-reset')?.addEventListener('click', resetFilters);
 }
 
-/**
- * Función principal de dibujo: aplica filtros, actualiza el contador y pinta las tarjetas.
- * Se llama al cargar la página y cada vez que cambia un filtro.
- */
-function render() {
-  const products = getProducts();
-  const filters = readFilters();
-  const filtered = products.filter((p) => matchesFilters(p, filters));
-
-  countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'producto' : 'productos'}`;
-
-  // Sin coincidencias muestra el estado vacío y evita reemplazarlo por una lista vacía.
-  if (filtered.length === 0) {
+/** Pide la página actual y descarta las respuestas de solicitudes anteriores. */
+async function load() {
+  const currentRequest = ++requestId;
+  grid.innerHTML = Array.from(
+    { length: 6 },
+    () =>
+      '<div class="skeleton-card" aria-hidden="true"><div class="skeleton-card__media"></div><div class="skeleton-card__line"></div><div class="skeleton-card__line"></div></div>',
+  ).join('');
+  pagination.hidden = true;
+  try {
+    const data = await fetchCatalogPage(toApiFilters(readState(), page));
+    if (currentRequest !== requestId) return;
+    page = data.page;
+    totalPages = data.totalPages;
+    countEl.textContent = `${data.totalCount} ${data.totalCount === 1 ? 'producto' : 'productos'}`;
+    if (data.totalCount === 0) {
+      renderEmptyState();
+      return;
+    }
+    grid.innerHTML = data.items.map(productCardTemplate).join('');
+    pagination.hidden = totalPages <= 1;
+    status.textContent = `Página ${page} de ${totalPages}`;
+    prev.disabled = page === 1;
+    next.disabled = page >= totalPages;
+  } catch (err) {
+    if (currentRequest !== requestId) return;
+    showToast(err.message);
     renderEmptyState();
-    return;
   }
-
-  grid.innerHTML = filtered.map(productCardTemplate).join('');
 }
 
-/**
- * Vuelve todos los filtros a su valor inicial y redibuja.
- */
+/** Vuelve todos los filtros a su valor inicial y consulta la primera página. */
 function resetFilters() {
+  clearTimeout(searchTimer);
+  query.value = '';
   document.getElementById('filter-rubro').value = 'Todos';
   document.getElementById('filter-categoria').value = 'Todas';
   document.getElementById('filter-proteina').value = '0';
   document.getElementById('filter-precio').value = '';
-  render();
+  sort.value = 'default';
+  page = 1;
+  load();
 }
 
 /* ── Eventos ─────────────────────────────────────────────────────────── */
 
-['filter-rubro', 'filter-categoria', 'filter-proteina', 'filter-precio'].forEach((id) => {
-  document.getElementById(id)?.addEventListener('input', render);
+SORT_OPTIONS.forEach((item) => {
+  const option = document.createElement('option');
+  option.value = item.value;
+  option.textContent = item.label;
+  sort.appendChild(option);
 });
+sort.value = 'default';
+
+function filtersChanged() {
+  clearTimeout(searchTimer);
+  page = 1;
+  load();
+}
+['filter-rubro', 'filter-categoria', 'filter-proteina', 'filter-sort'].forEach((id) => {
+  document.getElementById(id).addEventListener('change', filtersChanged);
+});
+// Búsqueda y precio esperan 300 ms de pausa para no pedir la API en cada tecla.
+function debouncedFiltersChanged() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(filtersChanged, 300);
+}
+document.getElementById('filter-precio').addEventListener('input', debouncedFiltersChanged);
+query.addEventListener('input', debouncedFiltersChanged);
 document.getElementById('filter-reset-btn')?.addEventListener('click', resetFilters);
+
+prev.addEventListener('click', () => {
+  page -= 1;
+  load();
+  document.getElementById('catalogo-grid').scrollIntoView({ block: 'start' });
+});
+next.addEventListener('click', () => {
+  page += 1;
+  load();
+  document.getElementById('catalogo-grid').scrollIntoView({ block: 'start' });
+});
 
 grid.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-add]'); // busca el botón más cercano con data-add
@@ -184,19 +220,4 @@ grid.addEventListener('click', (e) => {
   showToast(added ? 'Producto agregado al carrito.' : 'No hay más stock de este producto.');
 });
 
-grid.innerHTML = Array.from(
-  { length: 6 },
-  () =>
-    '<div class="skeleton-card" aria-hidden="true"><div class="skeleton-card__media"></div><div class="skeleton-card__line"></div><div class="skeleton-card__line"></div></div>',
-).join('');
-/** Carga el catálogo desde la API antes de dibujarlo; si falla, muestra el motivo en un aviso. */
-async function loadCatalog() {
-  try {
-    await refreshProducts();
-  } catch (err) {
-    showToast(err.message);
-  }
-  render();
-}
-
-requestAnimationFrame(() => requestAnimationFrame(loadCatalog));
+load();
