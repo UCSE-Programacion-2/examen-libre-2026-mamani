@@ -25,6 +25,8 @@
     <Folder Include="Documents\" />
     <Folder Include="Health\" />
     <Folder Include="Mappers\" />
+    <Folder Include="Startup\" />
+    <Folder Include="Sequences\" />
     <Folder Include="Seeding\" />
     <Folder Include="Repositories\" />
     <Folder Include="Options\" />
