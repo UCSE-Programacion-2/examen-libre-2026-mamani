@@ -7,11 +7,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="MediatR" />
+  </ItemGroup>
+  
+  <ItemGroup>
     <ProjectReference Include="..\CurlAndMilanesa.Domain\CurlAndMilanesa.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Folder Include="Abstractions\" />
+    <Folder Include="Handlers\" />
+    <Folder Include="Services\" />
   </ItemGroup>
 
 </Project>
