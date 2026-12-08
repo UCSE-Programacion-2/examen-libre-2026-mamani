@@ -10,8 +10,8 @@
  * Antes, los KPIs eran números fijos. Ahora se recalculan siempre desde getOrders().
  */
 
-import { getOrders, updateOrderStatus } from '../../api/orders.js';
-import { findProduct } from '../../api/products.js';
+import { getAllOrders, updateOrderStatus } from '../../api/orders.js';
+import { findProduct, refreshProducts } from '../../api/products.js';
 import { formatARS } from '../../utils/utils.js';
 import { computeKpis, computeBestsellers, filterOrders } from './sales-logic.js';
 import { html, raw } from '../../utils/html.js';
@@ -190,11 +190,13 @@ function initSalesPage() {
     return raw(order.items.map((i) => html`${Number(i.qty)}× ${i.name}`).join(' + '));
   }
 
+  /** Pedidos cargados desde la API. Los filtros de la página se aplican sobre este arreglo. */
+  let orders = [];
+
   /**
    * Redibuja KPIs, ranking, contador, tabla y tarjetas según el estado actual.
    */
   function render() {
-    const orders = getOrders();
     renderKpis(computeKpis(orders));
     renderBestsellers(orders);
 
@@ -220,21 +222,34 @@ function initSalesPage() {
    *
    * @param {Event} e - Evento "change" disparado por un <select data-order-id>.
    */
-  function onStatusChange(e) {
+  async function onStatusChange(e) {
     const sel = e.target.closest('[data-order-id]');
     if (!sel) return;
-    const target = updateOrderStatus(sel.dataset.orderId, sel.value);
-    if (!target) {
-      render();
-      return;
+    try {
+      const target = await updateOrderStatus(sel.dataset.orderId, sel.value);
+      orders = orders.map((o) => (o.id === target.id ? target : o));
+      showToast(`Pedido #${target.id} actualizado a "${target.status}".`);
+    } catch (err) {
+      // Si la API rechaza el cambio, se vuelve a dibujar con el estado real.
+      showToast(err.message);
     }
-    showToast(`Pedido #${target.id} actualizado a "${target.status}".`);
     render(); // los KPIs de "pendientes" cambian al actualizar un estado
   }
   tbody.addEventListener('change', onStatusChange);
   cardList.addEventListener('change', onStatusChange);
 
-  render();
+  /** Carga los pedidos de todos los clientes desde la API y dibuja la página. */
+  async function loadOrders() {
+    try {
+      await refreshProducts();
+      orders = await getAllOrders();
+    } catch (err) {
+      showToast(err.message);
+    }
+    render();
+  }
+
+  loadOrders();
 }
 
 if (requireAdmin(true)) {
