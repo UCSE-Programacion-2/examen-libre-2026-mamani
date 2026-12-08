@@ -24,5 +24,7 @@
   <ItemGroup>
     <Folder Include="Documents\" />
     <Folder Include="Health\" />
+    <Folder Include="Mappers\" />
+    <Folder Include="Options\" />
   </ItemGroup>
 </Project>
