@@ -13,7 +13,7 @@
 import { CATEGORY_LABELS, RUBRO_LABELS } from '../../api/data.js';
 import {
   getProducts,
-  refreshProducts,
+  refreshAdminProducts,
   createProduct,
   updateProduct,
   deleteProduct,
@@ -209,7 +209,7 @@ function initInventoryPage() {
         return;
       try {
         await deleteProduct(p.id);
-        await refreshProducts();
+        await refreshAdminProducts();
         render();
         showToast('Producto eliminado.');
       } catch (err) {
@@ -270,7 +270,7 @@ function initInventoryPage() {
       const file = document.getElementById('inv-image-file')?.files?.[0];
       if (file) await uploadProductImage(saved.id, file);
       showToast(idVal ? 'Producto actualizado.' : 'Producto creado.');
-      await refreshProducts();
+      await refreshAdminProducts();
       form.reset(); // limpia los campos
       document.getElementById('inv-id').value = ''; // y deja la página en modo alta
       render();
@@ -288,7 +288,7 @@ function initInventoryPage() {
     document.getElementById('inv-id').value = '';
   });
 
-  refreshProducts().then(render).catch((err) => showToast(err.message));
+  refreshAdminProducts().then(render).catch((err) => showToast(err.message));
 }
 
 if (requireAdmin(true)) {

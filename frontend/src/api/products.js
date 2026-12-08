@@ -59,6 +59,27 @@ export async function refreshProducts(filters = {}) {
 }
 
 /**
+ * Carga todas las páginas del catálogo de administración y reemplaza el caché.
+ * @param {Object} [filters] - Filtros de la API (rubro, categoria, minProteina, maxPrecio, q, sortBy, sortDirection).
+ * @returns {Promise<Object[]>} Productos cargados.
+ * @throws {ApiError} Si la API o la red fallan.
+ */
+export async function refreshAdminProducts(filters = {}) {
+  const items = [];
+  let page = 1;
+  let totalPages;
+  do {
+    const query = toQuery({ ...filters, page, pageSize: 100 });
+    const data = await request('GET', `/api/admin/products?${query}`);
+    items.push(...data.items);
+    totalPages = data.totalPages;
+    page += 1;
+  } while (page <= totalPages);
+  catalogCache = items.map(toUi);
+  return catalogCache;
+}
+
+/**
  * Productos del último catálogo cargado (sincrónico). Llamar a refreshProducts() antes.
  * @returns {Object[]}
  */
