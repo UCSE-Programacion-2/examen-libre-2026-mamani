@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -8,6 +8,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- NU1903 suprimido por decisión: AutoMapper 14.0.0 -->
     <NoWarn>$(NoWarn);NU1903;CS1591</NoWarn>
+    <UserSecretsId>0d9ebd5a-3d06-4820-b936-ded2fe0afef8</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

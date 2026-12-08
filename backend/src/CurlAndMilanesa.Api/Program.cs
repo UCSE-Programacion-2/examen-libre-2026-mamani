@@ -3,9 +3,11 @@ using System.Text.Json.Serialization;
 using CurlAndMilanesa.Api.Errors;
 using CurlAndMilanesa.Api.Extensions;
 using CurlAndMilanesa.Infrastructure.Extensions;
+using CurlAndMilanesa.Infrastructure.Persistence.MongoDB;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSecurityInfrastructure(builder.Configuration);
+builder.Services.AddMongoPersistence(builder.Configuration);
 builder.Services.AddBlobImageStorage(builder.Configuration);
 builder.Services.AddApiApplication();
 builder.Services.AddApiAuthentication(builder.Configuration);
