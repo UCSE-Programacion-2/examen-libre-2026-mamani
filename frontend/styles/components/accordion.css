@@ -1,0 +1,14 @@
+.accordion {
+  border-bottom: 1px solid var(--color-border);
+  padding-block: var(--space-3);
+}
+
+.accordion__summary {
+  cursor: pointer;
+  font-weight: var(--font-semibold);
+}
+
+.accordion p {
+  margin-top: var(--space-2);
+  color: var(--color-text-secondary);
+}

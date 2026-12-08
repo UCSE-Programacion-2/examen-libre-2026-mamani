@@ -1,0 +1,87 @@
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.modal[hidden] {
+  display: none;
+}
+
+.modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(0, 0, 0, 0.65);
+}
+
+/* .modal__dialog define posición, anchura y altura máximas, desplazamiento vertical, relleno,
+ * esquinas, colores, sombra y animación: así el panel es legible y accesible en móvil.
+ * Sin la regla perdería esos límites, apariencia y entrada, y podría desbordar la pantalla. */
+.modal__dialog {
+  position: relative;
+  width: 100%;
+  max-width: 32rem;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: var(--space-6);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+  animation: modal-enter var(--duration-normal) var(--ease-standard) both;
+}
+
+.modal__title {
+  margin-bottom: var(--space-3);
+}
+
+.modal__message {
+  color: var(--color-text-secondary);
+}
+
+.modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+/* Evita que el fondo se desplace mientras el diálogo está abierto. */
+body.is-modal-open {
+  overflow: hidden;
+}
+
+/* La entrada sólo anima opacidad y transformación para evitar cambios de diseño. */
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (min-width: 640px) {
+  .modal {
+    align-items: center;
+    padding: var(--space-4);
+  }
+
+  .modal__dialog {
+    border-radius: var(--radius-xl);
+  }
+}
+
+/* @media de movimiento reducido desactiva animation en .modal__dialog para evitar movimiento;
+ * sin ella la entrada animada seguiría ejecutándose pese a la preferencia del usuario. */
+@media (prefers-reduced-motion: reduce) {
+  .modal__dialog {
+    animation: none;
+  }
+}
