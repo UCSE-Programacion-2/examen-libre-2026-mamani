@@ -86,7 +86,7 @@ async function refreshSession() {
     clearSession();
     return false;
   }
-  saveSession(await response.json());
+  saveSession(JSON.parse(await response.text()));
   return true;
 }
 
