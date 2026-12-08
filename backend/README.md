@@ -1,21 +1,81 @@
 # Backend API REST — Curl & Milanesa
 
-Esta carpeta concentra el desarrollo de **Etapa 2 (Issues #9–#15)** y el ajuste de **CORS (Issue #16)** en arquitectura MVC.
+Esta carpeta concentra el desarrollo de **Etapa 2 (Issues #9–#15)** y el ajuste de **CORS (Issue #16)** en arquitectura en Capas desarrollada en .NET 10.
 
-## Estructura sugerida
-* `config/db.js` — conexión Mongoose
-* `models/` — `User.js`, `Product.js`
-* `controllers/` — `auth.controller.js`, `products.controller.js`
-* `routes/` — `auth.routes.js`, `products.routes.js`
-* `middlewares/` — `auth.middleware.js`, `error.middleware.js`
-* `scripts/seed.js` — carga inicial reproducible de usuarios ficticios y 12+ productos
-* `server.js` — entrada principal de Express
+## Ejecución paso a paso (desarrollo local)
 
-## Comandos
-```bash
-npm install
-cp .env.example .env
-npm run seed
-npm run dev
-npm run lint
+Todos los comandos se corren desde la carpeta `backend` (la que contiene `CurlAndMilanesa.slnx`).
+
+### Requisitos
+
+- .NET SDK 10 y Visual Studio 2026 (workload ASP.NET y desarrollo web).
+- Docker Desktop iniciado (MongoDB y Azurite corren en contenedores).
+- PowerShell 5.1 o superior.
+
+### Paso 1: crear el archivo `.env`
+
+1. Copiá `.env.example` a `.env` (en la misma carpeta `backend`).
+2. Completá cada valor. `.env` está ignorado por git: no lo subas al repositorio.
+3. Para `JWT_SIGNING_KEY`, generá 64 caracteres hex con `openssl rand -hex 32`, o dejá que lo genere `set-user-secrets.ps1` y copiá ese valor.
+
+> Docker usa `.env`. La API en Visual Studio usa los user-secrets del paso 2. Son archivos distintos: mantené usuario y contraseña de MongoDB iguales en ambos.
+
+### Paso 2: cargar los secretos de desarrollo (una sola vez por máquina)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\set-user-secrets.ps1
 ```
+
+El script:
+
+- agrega `<UserSecretsId>` al `.csproj` si falta (`dotnet user-secrets init`);
+- genera `Jwt:SigningKey` (64 caracteres hex);
+- te pide `MongoDB user` y `MongoDB password` (los mismos valores `MONGO_ROOT_USERNAME` y `MONGO_ROOT_PASSWORD` de `.env`) y arma la cadena de conexión con `authSource=admin`;
+- te pide `Bootstrap:AdminEmail` y `Bootstrap:AdminPassword` (confirmación de contraseña, mínimo 8 caracteres, máximo 72 bytes).
+
+Los secretos se guardan fuera del repositorio. Cambiar `Jwt:SigningKey` invalida los tokens emitidos antes.
+
+### Opción A: ejecutar desde Visual Studio 2026 (API en tu PC, infra en Docker)
+
+1. Levantá MongoDB y Azurite:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\start-dev-infra.ps1
+   ```
+
+   Espera a que Mongo figure como `healthy`.
+2. Abrí `CurlAndMilanesa.slnx` en Visual Studio 2026.
+3. Elegí el proyecto de inicio `CurlAndMilanesa.Api` y el perfil `http`.
+4. Presioná **F5**.
+5. Comprobá: `http://localhost:5080/health` debe responder `Healthy`.
+
+Si aparece `MongoAuthenticationException` (SCRAM), las credenciales de `set-user-secrets.ps1` no coinciden con el contenedor de Mongo. Volvé a correr el paso 2 con los valores de `.env`.
+
+### Opción B: todo en Docker (API en contenedor)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\start-dev-docker.ps1
+```
+
+El script valida la configuración de Compose, construye y levanta `mongo`, `azurite` y `api`, y espera a que `http://localhost:8080/health` responda. Para otro puerto: `-ApiPort 8081` (o `API_PORT` en `.env`).
+
+En esta opción no hace falta `set-user-secrets.ps1`: la API toma los valores de `.env`.
+
+### Detener y revisar
+
+| Acción | Comando |
+| --- | --- |
+| Detener solo infra | `docker compose -f docker-compose.yml -f docker-compose.dev.yml stop mongo azurite` |
+| Detener todo | `docker compose -f docker-compose.yml -f docker-compose.dev.yml down` |
+| Ver logs de la API (Docker) | `docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f api` |
+| Borrar datos de Mongo | `docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v` (**borra la base local**) |
+
+### Problemas frecuentes
+
+| Síntoma | Causa | Solución |
+| --- | --- | --- |
+| `docker is not on PATH` o `Docker engine is not running` | Docker Desktop apagado | Iniciá Docker Desktop y esperá a que diga *running*. |
+| `Missing .env` | No creaste `.env` | Paso 1. |
+| `Unable to authenticate using sasl protocol mechanism SCRAM-SHA-1` | Usuario o clave de la cadena no coinciden con Mongo, o el volumen se creó con otras credenciales | Volvé a correr `set-user-secrets.ps1` con los valores de `.env`. Si el volumen es viejo, usá `down -v` (borra datos). |
+| `Global property 'UserSecretsId' ... not found` | Copia del proyecto sin `UserSecretsId` | Corré `set-user-secrets.ps1` (lo agrega). |
+| Docker levanta `mongo` pero la API no | Mongo no llegó a `healthy` | Revisá `docker compose ... logs mongo`. |

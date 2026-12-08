@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/CurlAndMilanesa.Api/CurlAndMilanesa.Api.csproj" Id="30103f1a-d663-41bc-84b9-fca1e7455a26" />
+  <Project Path="src/CurlAndMilanesa.Application/CurlAndMilanesa.Application.csproj" Id="a8724f8b-07d7-41ed-9431-8b0f834cf5c7" />
+  <Project Path="src/CurlAndMilanesa.Domain/CurlAndMilanesa.Domain.csproj" Id="616842f5-e482-47d5-9014-caeef87393c3" />
+  <Project Path="src/CurlAndMilanesa.Infraestructure/CurlAndMilanesa.Infraestructure.csproj" Id="127cdaaa-fe96-4969-91c1-b4b61371bb44" />
+  <Project Path="src/CurlAndMilanesa.Infrastructure.Persistence.MongoDB/CurlAndMilanesa.Infrastructure.Persistence.MongoDB.csproj" Id="7117a300-7318-4691-aa5a-3525ac45c123" />
+</Solution>

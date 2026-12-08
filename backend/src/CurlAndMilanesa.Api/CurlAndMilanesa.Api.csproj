@@ -1,0 +1,38 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- NU1903 suprimido por decisión: AutoMapper 14.0.0 -->
+    <NoWarn>$(NoWarn);NU1903;CS1591</NoWarn>
+    <UserSecretsId>0d9ebd5a-3d06-4820-b936-ded2fe0afef8</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Swashbuckle.AspNetCore" />
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="AutoMapper" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CurlAndMilanesa.Application\CurlAndMilanesa.Application.csproj" />
+    <ProjectReference Include="..\CurlAndMilanesa.Infraestructure\CurlAndMilanesa.Infraestructure.csproj" />
+    <ProjectReference Include="..\CurlAndMilanesa.Infrastructure.Persistence.MongoDB\CurlAndMilanesa.Infrastructure.Persistence.MongoDB.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Controllers\" />
+    <Folder Include="Contracts\" />
+    <Folder Include="Mapping\" />
+    <Folder Include="Seeding\" />
+    <Folder Include="Validation\" />
+  </ItemGroup>
+
+</Project>
