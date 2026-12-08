@@ -25,6 +25,8 @@
     <Folder Include="Documents\" />
     <Folder Include="Health\" />
     <Folder Include="Mappers\" />
+    <Folder Include="Seeding\" />
+    <Folder Include="Repositories\" />
     <Folder Include="Options\" />
   </ItemGroup>
 </Project>
