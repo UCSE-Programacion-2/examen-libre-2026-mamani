@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="description" content="Carrito de compras y resumen del pedido simulado." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tu Carrito — Curl &amp; Milanesa</title>
+    <!-- La CSP limita recursos; frame-ancestors y X-Frame-Options requieren cabeceras HTTP, no meta. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <!-- Evita enviar la ruta de origen a otros sitios. -->
+    <meta name="referrer" content="same-origin" />
+    <script src="../../utils/theme-boot.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../../../styles/base/reset.css" />
+    <link rel="stylesheet" href="../../../styles/base/tokens.css" />
+    <link rel="stylesheet" href="../../../styles/base/global.css" />
+    <link rel="stylesheet" href="../../../styles/components/navbar.css" />
+    <link rel="stylesheet" href="../../../styles/components/footer.css" />
+    <link rel="stylesheet" href="../../../styles/components/buttons-badges.css" />
+    <link rel="stylesheet" href="../../../styles/components/cards.css" />
+    <link rel="stylesheet" href="../../../styles/components/error-state.css" />
+    <link rel="stylesheet" href="../../../styles/pages/cart.css" />
+    <noscript><link rel="stylesheet" href="../../../styles/base/noscript.css" /></noscript>
+    <link rel="stylesheet" href="../../../styles/components/modal.css" />
+    <link rel="stylesheet" href="../../../styles/components/accordion.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#app-main">Saltar al contenido principal</a>
+    <header class="navbar" id="site-header"></header>
+
+    <main id="app-main" class="app-main">
+      <div class="container">
+        <h1 class="page-title">Tu Carrito</h1>
+        <div id="cart-combo-banner"></div>
+        <div class="cart-layout">
+          <div class="cart-items" id="cart-items-list"></div>
+          <aside class="card cart-summary" id="cart-summary-card">
+            <h2 class="cart-summary__title">Resumen del pedido</h2>
+            <dl class="cart-summary__list">
+              <div class="cart-summary__row">
+                <dt>Subtotal</dt>
+                <dd id="cart-subtotal">$0</dd>
+              </div>
+              <div
+                class="cart-summary__row cart-summary__row--discount"
+                id="cart-discount-row"
+                hidden
+              >
+                <dt>Descuento Combo Pump &amp; Mila (-10%)</dt>
+                <dd id="cart-discount">-$0</dd>
+              </div>
+            </dl>
+            <div class="cart-summary__total">
+              <span>Total final</span
+              ><strong class="cart-summary__total-value" id="cart-total">$0</strong>
+            </div>
+            <button
+              type="button"
+              class="button button--primary button--lg button--full"
+              id="checkout-btn"
+            >
+              Confirmar pedido (Checkout simulado)
+            </button>
+            <p class="cart-summary__note">
+              Pedido simulado: no se realiza ningún cobro real en esta etapa.
+            </p>
+          </aside>
+        </div>
+        <section class="u-mt-8" aria-labelledby="faq-title">
+          <h2 id="faq-title">Preguntas frecuentes</h2>
+          <details class="accordion">
+            <summary class="accordion__summary">¿Cómo se retira el pedido?</summary>
+            <p>El pedido se retira en el local.</p>
+          </details>
+          <details class="accordion">
+            <summary class="accordion__summary">¿Cómo funciona el combo?</summary>
+            <p>
+              Sumá al menos un producto de Gimnasio y uno de Rotisería para obtener 10% de
+              descuento.
+            </p>
+          </details>
+          <details class="accordion">
+            <summary class="accordion__summary">¿Qué pasa si no hay stock?</summary>
+            <p>Si un producto no está disponible, elegí otro del catálogo.</p>
+          </details>
+        </section>
+      </div>
+    </main>
+    <footer class="footer" id="site-footer"></footer>
+    <script type="module" src="./cart.js"></script>
+  </body>
+</html>

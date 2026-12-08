@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="description" content="Administración del inventario de gimnasio y rotisería." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Administración de Inventario — Curl &amp; Milanesa</title>
+    <!-- La CSP limita recursos; frame-ancestors y X-Frame-Options requieren cabeceras HTTP, no meta. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <!-- Evita enviar la ruta de origen a otros sitios. -->
+    <meta name="referrer" content="same-origin" />
+    <script src="../../utils/theme-boot.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../../../styles/base/reset.css" />
+    <link rel="stylesheet" href="../../../styles/base/tokens.css" />
+    <link rel="stylesheet" href="../../../styles/base/global.css" />
+    <link rel="stylesheet" href="../../../styles/components/navbar.css" />
+    <link rel="stylesheet" href="../../../styles/components/footer.css" />
+    <link rel="stylesheet" href="../../../styles/components/buttons-badges.css" />
+    <link rel="stylesheet" href="../../../styles/components/forms.css" />
+    <link rel="stylesheet" href="../../../styles/components/cards.css" />
+    <link rel="stylesheet" href="../../../styles/components/tables.css" />
+    <link rel="stylesheet" href="../../../styles/pages/backoffice.css" />
+    <noscript><link rel="stylesheet" href="../../../styles/base/noscript.css" /></noscript>
+    <link rel="stylesheet" href="../../../styles/components/modal.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#app-main">Saltar al contenido principal</a>
+    <header class="navbar" id="site-header"></header>
+
+    <main id="app-main" class="app-main">
+      <div class="container">
+        <div class="page-header">
+          <div>
+            <h1>Administración de Inventario</h1>
+            <p class="u-text-secondary">
+              Creá, editá o eliminá productos de Rotisería y Gimnasio en una sola vista.
+            </p>
+          </div>
+          <div class="page-header__actions">
+            <a href="../admin-ventas/admin-ventas.html" class="button button--outline"
+              >Ventas y Pedidos</a
+            >
+            <a href="./admin-inventario.html" class="button button--primary"
+              >Inventario de Productos</a
+            >
+          </div>
+        </div>
+        <div class="admin-inv-layout">
+          <article class="card">
+            <h2 class="card__title">Alta / Edición de producto</h2>
+            <form class="form-stack" id="inventory-form">
+              <input type="hidden" id="inv-id" />
+              <div class="form-field">
+                <label class="form-field__label" for="inv-name">Nombre del producto</label
+                ><input class="form-field__input" type="text" id="inv-name" required />
+              </div>
+              <div class="form-field">
+                <label class="form-field__label" for="inv-rubro">Rubro</label>
+                <select class="form-field__select" id="inv-rubro">
+                  <option value="rotiseria">Rotisería</option>
+                  <option value="gimnasio">Gimnasio</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label class="form-field__label" for="inv-categoria">Categoría</label>
+                <select class="form-field__select" id="inv-categoria">
+                  <option value="minutas-rotiseria">Minutas Rotisería</option>
+                  <option value="viandas-fitness">Viandas Fitness</option>
+                  <option value="gimnasio-pases">Gimnasio y Pases</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label class="form-field__label" for="inv-price">Precio (ARS)</label
+                ><input
+                  class="form-field__input"
+                  type="number"
+                  id="inv-price"
+                  min="0"
+                  step="100"
+                  required
+                />
+              </div>
+              <div class="form-field">
+                <label class="form-field__label" for="inv-protein"
+                  >Proteínas (g) <span class="u-text-muted">(Solo Rotisería)</span></label
+                ><input class="form-field__input" type="number" id="inv-protein" min="0" />
+              </div>
+              <div class="form-field">
+                <label class="form-field__label" for="inv-kcal">Calorías aprox. (kcal)</label
+                ><input class="form-field__input" type="number" id="inv-kcal" min="0" />
+              </div>
+              <div class="form-field">
+                <label class="form-field__label" for="inv-porcion"
+                  >Porción / Duración / Unidad</label
+                ><input
+                  class="form-field__input"
+                  type="text"
+                  id="inv-porcion"
+                  placeholder="Ej. Individual, Mensual, Unidad"
+                />
+              </div>
+              <div class="form-field">
+                <label class="form-field__label" for="inv-stock">Stock</label
+                ><input class="form-field__input" type="number" id="inv-stock" min="0" value="20" />
+              </div>
+              <div class="form-field">
+                <label class="form-field__label" for="inv-image">URL de imagen</label
+                ><input
+                  class="form-field__input"
+                  type="text"
+                  id="inv-image"
+                  placeholder="images/milanesa-napolitana.jpg"
+                />
+              </div>
+              <div class="form-field">
+                <label class="form-field__label" for="inv-desc">Descripción</label
+                ><textarea class="form-field__textarea" id="inv-desc" rows="3"></textarea>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="button button--primary">Guardar producto</button
+                ><button type="button" class="button button--outline" id="inv-cancel-btn">
+                  Cancelar edición
+                </button>
+              </div>
+            </form>
+          </article>
+          <article class="card card--table">
+            <div class="card__header">
+              <h2>Inventario actual</h2>
+              <span class="badge badge--neutral" id="inv-count-badge"></span>
+            </div>
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead class="data-table__head">
+                  <tr>
+                    <th>Miniatura</th>
+                    <th>Producto</th>
+                    <th>Rubro</th>
+                    <th>Categoría</th>
+                    <th>Precio</th>
+                    <th>Proteínas</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="inv-table-body"></tbody>
+              </table>
+            </div>
+            <div class="data-card-list" id="inv-card-list"></div>
+          </article>
+        </div>
+      </div>
+    </main>
+    <footer class="footer" id="site-footer"></footer>
+    <script type="module" src="./admin-inventory.js"></script>
+  </body>
+</html>

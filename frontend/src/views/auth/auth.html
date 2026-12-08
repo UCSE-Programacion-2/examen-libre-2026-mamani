@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="description" content="Inicio de sesión y registro de una cuenta de cliente." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ingresar o Crear Cuenta — Curl &amp; Milanesa</title>
+    <!-- La CSP limita recursos; frame-ancestors y X-Frame-Options requieren cabeceras HTTP, no meta. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <!-- Evita enviar la ruta de origen a otros sitios. -->
+    <meta name="referrer" content="same-origin" />
+    <script src="../../utils/theme-boot.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../../../styles/base/reset.css" />
+    <link rel="stylesheet" href="../../../styles/base/tokens.css" />
+    <link rel="stylesheet" href="../../../styles/base/global.css" />
+    <link rel="stylesheet" href="../../../styles/components/navbar.css" />
+    <link rel="stylesheet" href="../../../styles/components/footer.css" />
+    <link rel="stylesheet" href="../../../styles/components/buttons-badges.css" />
+    <link rel="stylesheet" href="../../../styles/components/forms.css" />
+    <link rel="stylesheet" href="../../../styles/components/cards.css" />
+    <link rel="stylesheet" href="../../../styles/pages/auth-account.css" />
+    <noscript><link rel="stylesheet" href="../../../styles/base/noscript.css" /></noscript>
+    <link rel="stylesheet" href="../../../styles/components/modal.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#app-main">Saltar al contenido principal</a>
+    <header class="navbar" id="site-header"></header>
+
+    <main id="app-main" class="app-main">
+      <div class="container container--lg">
+        <header class="auth-header">
+          <h1>Tu cuenta en Curl &amp; Milanesa</h1>
+          <p class="u-text-secondary">
+            Ingresá para gestionar tus pedidos o creá tu cuenta en segundos.
+          </p>
+        </header>
+        <div class="auth-grid">
+          <article class="card">
+            <h2 class="card__title">Iniciar sesión</h2>
+            <form class="form-stack" id="login-form" novalidate>
+              <div class="form-field">
+                <label class="form-field__label" for="login-email">Correo electrónico</label>
+                <input
+                  class="form-field__input"
+                  type="email"
+                  id="login-email"
+                  aria-describedby="login-email-error"
+                  placeholder="mateo@jujuy.com"
+                  required
+                />
+                <p class="form-field__error" id="login-email-error" hidden>
+                  <span class="form-field__error-icon">!</span
+                  ><span>Ingresá un correo válido.</span>
+                </p>
+              </div>
+              <div class="form-field">
+                <label class="form-field__label" for="login-password">Contraseña</label>
+                <input
+                  class="form-field__input"
+                  type="password"
+                  id="login-password"
+                  aria-describedby="login-password-error"
+                  placeholder="••••••••"
+                  required
+                />
+                <p class="form-field__error" id="login-password-error" hidden>
+                  <span class="form-field__error-icon">!</span
+                  ><span>La contraseña debe tener al menos 6 caracteres.</span>
+                </p>
+              </div>
+              <button type="submit" class="button button--primary button--lg button--full">
+                Ingresar
+              </button>
+            </form>
+            <div class="auth-admin-hint">
+              <strong>Acceso Admin de prueba:</strong> usá <code>admin@jujuy.com</code> con
+              cualquier contraseña de 6+ caracteres para habilitar el Backoffice.
+            </div>
+          </article>
+          <article class="card">
+            <h2 class="card__title">Crear cuenta</h2>
+            <form class="form-stack" id="register-form" novalidate>
+              <div class="form-field">
+                <label class="form-field__label" for="reg-name">Nombre completo</label
+                ><input
+                  class="form-field__input"
+                  type="text"
+                  id="reg-name"
+                  aria-describedby="reg-name-error"
+                  placeholder="Lucía Aramayo"
+                  required
+                />
+                <p class="form-field__error" id="reg-name-error" hidden>
+                  <span class="form-field__error-icon">!</span
+                  ><span>Ingresá tu nombre y apellido.</span>
+                </p>
+              </div>
+              <div class="form-field">
+                <label class="form-field__label" for="reg-email">Correo electrónico</label
+                ><input
+                  class="form-field__input"
+                  type="email"
+                  id="reg-email"
+                  aria-describedby="reg-email-error"
+                  placeholder="lucia@jujuy.com"
+                  required
+                />
+                <p class="form-field__error" id="reg-email-error" hidden>
+                  <span class="form-field__error-icon">!</span
+                  ><span>Ingresá un correo válido.</span>
+                </p>
+              </div>
+              <div class="form-field">
+                <label class="form-field__label" for="reg-password">Contraseña</label
+                ><input
+                  class="form-field__input"
+                  type="password"
+                  id="reg-password"
+                  aria-describedby="reg-password-error"
+                  placeholder="Mínimo 6 caracteres"
+                  required
+                />
+                <p class="form-field__error" id="reg-password-error" hidden>
+                  <span class="form-field__error-icon">!</span><span>Mínimo 6 caracteres.</span>
+                </p>
+              </div>
+              <div class="form-field">
+                <label class="form-field__label" for="reg-confirm">Confirmar contraseña</label
+                ><input
+                  class="form-field__input"
+                  type="password"
+                  id="reg-confirm"
+                  aria-describedby="reg-confirm-error"
+                  placeholder="Repetí tu contraseña"
+                  required
+                />
+                <p class="form-field__error" id="reg-confirm-error" hidden>
+                  <span class="form-field__error-icon">!</span
+                  ><span>Las contraseñas no coinciden.</span>
+                </p>
+              </div>
+              <button type="submit" class="button button--dark button--lg button--full">
+                Registrarme
+              </button>
+            </form>
+          </article>
+        </div>
+      </div>
+    </main>
+    <footer class="footer" id="site-footer"></footer>
+    <script type="module" src="./auth.js"></script>
+  </body>
+</html>

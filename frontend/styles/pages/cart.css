@@ -1,0 +1,121 @@
+.cart-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.cart-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cart-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cart-item__top {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.cart-item__thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  flex-shrink: 0;
+  background-color: var(--color-bg-alt);
+}
+
+.cart-item__info {
+  flex: 1;
+}
+
+.cart-item__title {
+  font-size: var(--text-base);
+  font-weight: var(--font-bold);
+  margin-top: var(--space-1);
+}
+
+.cart-item__unit {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.cart-item__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.cart-item__subtotal {
+  font-weight: var(--font-extrabold);
+  font-size: var(--text-base);
+}
+
+.cart-summary__title {
+  margin-bottom: var(--space-4);
+}
+
+.cart-summary__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.cart-summary__row {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+}
+
+.cart-summary__row--discount {
+  color: var(--color-success);
+  font-weight: var(--font-semibold);
+}
+
+.cart-summary__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-block: var(--space-4);
+  font-weight: var(--font-bold);
+}
+
+.cart-summary__total-value {
+  font-size: var(--text-2xl);
+  font-weight: var(--font-extrabold);
+}
+
+.cart-summary__note {
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+@media (min-width: 1024px) {
+  .cart-layout {
+    grid-template-columns: 1.7fr 1fr;
+  }
+
+  .cart-summary {
+    position: sticky;
+    top: calc(var(--navbar-height) + var(--space-4));
+  }
+
+  .cart-item {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
