@@ -1,49 +1,40 @@
 /**
- * cart.js — CARRITO: agregar, cambiar cantidades y calcular totales.
+ * cart.js — carrito del navegador: líneas { productId, qty } en localStorage.
  *
- * Cada línea guarda sólo { productId, qty }. Precio y nombre se leen siempre del
- * producto actual: un cambio de precio en el inventario se refleja en el carrito.
- *
- * Usa products.js para validar stock. No escribe pedidos (eso es orders.js).
+ * El precio y el nombre se leen siempre del catálogo en caché, nunca se guardan en el carrito.
+ * El descuento del combo se calcula aquí solo para mostrarlo; al confirmar, la API recalcula y manda el total final.
  */
 
-import { KEYS, readListOrSeed, writeJson } from './json-store.js';
+import { KEYS, readJson, writeJson } from './json-store.js';
 import { findProduct } from './products.js';
 
-/** Carrito de visitante la primera vez (un pase y un plato, para activar el combo). */
-const DEFAULT_CART = [
-  // Cada entrada indica el identificador y la cantidad inicial del producto.
-  { productId: 1, qty: 1 },
-  { productId: 10, qty: 1 },
-];
-
 /**
- * Descuento del "Combo Pump & Mila": 10 % si hay al menos un producto de gimnasio
- * y uno de rotisería. 0.1 = 10 %. Si cambia, cambiar también los textos de la web.
+ * Descuento del combo "Pump & Mila": 10 % si hay un producto de gimnasio y uno de rotisería.
+ * Debe coincidir con la regla del backend (CartPricing).
  */
 export const COMBO_DISCOUNT_RATE = 0.1;
 
 /**
- * Devuelve las líneas crudas del carrito: [{ productId, qty }].
+ * Líneas crudas del carrito.
  * @returns {Array<{productId:number, qty:number}>}
  */
 export function getCart() {
-  return readListOrSeed(KEYS.CART, DEFAULT_CART);
+  return readJson(KEYS.CART, []);
 }
 
 /**
  * Reemplaza el carrito completo.
- * @param {Array<{productId:number, qty:number}>} cart - Nuevas líneas.
+ * @param {Array<{productId:number, qty:number}>} cart
  */
 export function saveCart(cart) {
   writeJson(KEYS.CART, cart);
 }
 
 /**
- * Suma unidades de un producto sin pasar el stock.
- * @param {number|string} productId - Id del producto.
- * @param {number} [qty=1] - Unidades a sumar.
- * @returns {boolean} true si la cantidad realmente subió; false si no hay stock o no existe.
+ * Suma unidades de un producto sin pasar el stock del caché.
+ * @param {number|string} productId
+ * @param {number} [qty=1]
+ * @returns {boolean} true si la cantidad subió.
  */
 export function addToCart(productId, qty = 1) {
   const id = Number(productId);
@@ -53,28 +44,25 @@ export function addToCart(productId, qty = 1) {
   const cart = getCart();
   const line = cart.find((item) => item.productId === id);
   const before = line ? line.qty : 0;
-
   if (line) {
     line.qty = Math.min(line.qty + qty, product.stock);
   } else {
     cart.push({ productId: id, qty: Math.min(qty, product.stock) });
   }
   saveCart(cart);
-
-  const after = line ? line.qty : cart[cart.length - 1].qty;
+  const after = cart.find((item) => item.productId === id).qty;
   return after > before;
 }
 
 /**
- * Fija la cantidad exacta de una línea. 0 o menos la elimina; no supera el stock.
- * @param {number} productId - Id del producto.
- * @param {number} qty - Cantidad deseada.
+ * Fija la cantidad exacta de una línea. 0 o menos la elimina; no supera el stock del caché.
+ * @param {number} productId
+ * @param {number} qty
  */
 export function setCartQty(productId, qty) {
   const id = Number(productId);
   const product = findProduct(id);
   let cart = getCart();
-
   if (qty <= 0 || !product) {
     cart = cart.filter((item) => item.productId !== id);
   } else {
@@ -85,8 +73,8 @@ export function setCartQty(productId, qty) {
 }
 
 /**
- * Quita un producto del carrito por completo.
- * @param {number} productId - Id del producto.
+ * Quita un producto del carrito.
+ * @param {number} productId
  */
 export function removeFromCart(productId) {
   const id = Number(productId);
@@ -94,15 +82,13 @@ export function removeFromCart(productId) {
 }
 
 /**
- * Líneas "ricas": cada una con el producto completo y su subtotal.
- * Las líneas de productos borrados se descartan para no romper la pantalla.
+ * Líneas con el producto completo y su subtotal. Descarta productos que ya no existen en el catálogo.
  * @returns {Array<{product:Object, qty:number, lineTotal:number}>}
  */
 export function getCartLines() {
   const lines = [];
   for (const entry of getCart()) {
     const product = findProduct(entry.productId);
-    // Ignora productos borrados para no acceder a sus propiedades inexistentes.
     if (!product) continue;
     lines.push({ product, qty: entry.qty, lineTotal: product.price * entry.qty });
   }
@@ -110,7 +96,7 @@ export function getCartLines() {
 }
 
 /**
- * Totales del carrito, con el descuento del combo.
+ * Totales para mostrar. El descuento replica Math.round del backend (mitad hacia arriba en JavaScript).
  * @returns {{subtotal:number, discount:number, total:number, hasCombo:boolean, totalItems:number}}
  */
 export function getCartSummary() {
