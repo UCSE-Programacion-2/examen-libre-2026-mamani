@@ -1,40 +1,34 @@
 /**
- * session.js — SESIÓN ACTUAL: quién está usando el sitio y con qué rol.
+ * session.js — sesión para la interfaz: usuario actual y cierre de sesión.
  *
- * Guarda sólo datos públicos (nombre, correo, rol). La contraseña nunca llega acá:
- * la verifica accounts.js y después se descarta.
- *
- * Roles posibles:
- *   'guest'  → visitante sin sesión.
- *   'client' → cuenta creada desde "Crear cuenta" (siempre cliente).
- *   'admin'  → cuenta de administración (sembrada por el sistema, no se crea desde la web).
+ * La lectura del usuario es sincrónica (menús y permisos visuales). El cierre de sesión avisa a la API
+ * para revocar el refresh token; aunque la API falle, la sesión local se borra igual.
  */
 
-import { KEYS, readJson, writeJson } from './json-store.js';
-
-/** Usuario cuando nadie inició sesión. */
-const GUEST_USER = { isAuthenticated: false, role: 'guest', name: '', email: '' };
+import { request } from './http-client.js';
+import { getSession, clearSession, currentUser } from './session-store.js';
 
 /**
- * Devuelve el usuario actual; si nadie inició sesión, un invitado.
+ * Usuario actual: { isAuthenticated, role, name, email }. Invitado si no hay sesión.
  * @returns {{isAuthenticated:boolean, role:string, name:string, email:string}}
  */
 export function getUser() {
-  return readJson(KEYS.USER, { ...GUEST_USER });
+  return currentUser();
 }
 
 /**
- * Guarda la sesión. Copia sólo los campos públicos: si llegara una contraseña,
- * no se persiste.
- * @param {Object} user - { isAuthenticated, role, name, email }.
+ * Cierra la sesión: revoca el refresh token en la API y borra la sesión local.
+ * @returns {Promise<void>}
  */
-export function saveUser(user) {
-  const { isAuthenticated, role, name, email } = user;
-  writeJson(KEYS.USER, { isAuthenticated, role, name, email });
-}
-
-/** Cierra la sesión volviendo a guardar al invitado. */
-export function logoutUser() {
-  // Reemplaza la sesión por una copia del invitado; sin guardarla no se cerraría.
-  saveUser({ ...GUEST_USER });
+export async function logoutUser() {
+  const session = getSession();
+  try {
+    if (session?.refreshToken) {
+      await request('POST', '/api/auth/logout', { body: { refreshToken: session.refreshToken }, auth: false });
+    }
+  } catch {
+    // Si la red falla, el token expira solo; la sesión local se borra de todos modos.
+  } finally {
+    clearSession();
+  }
 }
