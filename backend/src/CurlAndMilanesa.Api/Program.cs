@@ -1,4 +1,5 @@
 
+using CurlAndMilanesa.Api.Errors;
 using CurlAndMilanesa.Api.Extensions;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -7,7 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddApiApplication();
 builder.Services.AddApiAuthentication(builder.Configuration);
 builder.Services.AddProblemDetails();
-//builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddApiCors(builder.Configuration);
 builder.Services.AddApiRateLimiting();
 builder.Services.AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true).AddJsonOptions(options =>
