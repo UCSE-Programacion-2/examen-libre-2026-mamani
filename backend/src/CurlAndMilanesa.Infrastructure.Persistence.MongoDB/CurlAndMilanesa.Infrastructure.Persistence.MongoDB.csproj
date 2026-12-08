@@ -20,4 +20,9 @@
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Documents\" />
+    <Folder Include="Health\" />
+  </ItemGroup>
 </Project>
