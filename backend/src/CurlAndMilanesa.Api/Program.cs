@@ -6,6 +6,7 @@ using CurlAndMilanesa.Infrastructure.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSecurityInfrastructure(builder.Configuration);
+builder.Services.AddBlobImageStorage(builder.Configuration);
 builder.Services.AddApiApplication();
 builder.Services.AddApiAuthentication(builder.Configuration);
 builder.Services.AddProblemDetails();

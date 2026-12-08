@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <Folder Include="Extensions\" />
+    <Folder Include="Storage\" />
     <Folder Include="Time\" />
     <Folder Include="Security\" />
   </ItemGroup>
