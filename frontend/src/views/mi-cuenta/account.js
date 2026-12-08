@@ -9,7 +9,7 @@
  */
 
 import { getUser, logoutUser, refreshCurrentUser } from '../../api/session.js';
-import { getOrders } from '../../api/orders.js';
+import { getOrders, getOrder } from '../../api/orders.js';
 import { statusBadge } from '../../components/badge.js';
 import { addToCart } from '../../api/cart.js';
 import { refreshProducts } from '../../api/products.js';
@@ -146,14 +146,20 @@ init();
 
 /**
  * "Repetir pedido": agrega al carrito cada producto del pedido original.
+ * Consulta el pedido en GET /api/orders/{id} antes de repetirlo: el historial cargado puede estar viejo.
  * Si algún producto ya no tiene stock, avisa cuántos se pudieron agregar.
  */
-ordersList.addEventListener('click', (e) => {
+ordersList.addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-repeat]');
   if (!btn) return;
 
-  const order = orders.find((o) => o.id === btn.dataset.repeat);
-  if (!order) return;
+  let order;
+  try {
+    order = await getOrder(btn.dataset.repeat);
+  } catch (err) {
+    showToast(err.code === 'NOT_FOUND' ? 'Ese pedido ya no existe.' : err.message);
+    return;
+  }
 
   const results = order.items.map((i) => addToCart(i.productId, i.qty));
   const addedCount = results.filter(Boolean).length;
