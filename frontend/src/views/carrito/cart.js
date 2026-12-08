@@ -15,7 +15,7 @@ import { RUBRO_LABELS } from '../../api/data.js';
 import { getCartLines, getCartSummary, setCartQty, removeFromCart } from '../../api/cart.js';
 import { placeOrderFromCart } from '../../api/orders.js';
 import { getUser } from '../../api/session.js';
-import { findProduct } from '../../api/products.js';
+import { findProduct, refreshProducts } from '../../api/products.js';
 import { formatARS, resolveImgPath } from '../../utils/utils.js';
 import { html } from '../../utils/html.js';
 import { initLayout } from '../../components/layout.js';
@@ -183,12 +183,14 @@ document.getElementById('checkout-btn')?.addEventListener('click', async (e) => 
   button.setAttribute('aria-busy', 'true');
   try {
     await new Promise((resolve) => setTimeout(resolve, 0));
-    const result = placeOrderFromCart(getUser());
+    const result = await placeOrderFromCart(getUser());
     if (result?.error?.code === 'OUT_OF_STOCK') {
       const { productId, available } = result.error;
       const product = findProduct(productId);
       showToast(`${product?.name || 'Producto'}: stock disponible ${available}.`);
       render();
+    } else if (result?.error) {
+      showToast(result.error.message);
     } else if (result?.order) {
       window.location.href = '../mi-cuenta/mi-cuenta.html';
       return;
@@ -200,4 +202,16 @@ document.getElementById('checkout-btn')?.addEventListener('click', async (e) => 
   }
 });
 
-render();
+/**
+ * Carga el catálogo desde la API (los precios y el stock del carrito salen de ahí) y dibuja el carrito.
+ */
+async function init() {
+  try {
+    await refreshProducts();
+  } catch (err) {
+    showToast(err.message);
+  }
+  render();
+}
+
+init();

@@ -9,7 +9,7 @@
  */
 
 import { CATEGORY_LABELS, RUBRO_LABELS } from '../../api/data.js';
-import { findProduct } from '../../api/products.js';
+import { findProduct, fetchProduct, refreshProducts } from '../../api/products.js';
 import { addToCart } from '../../api/cart.js';
 import { formatARS, resolveImgPath } from '../../utils/utils.js';
 import { html } from '../../utils/html.js';
@@ -29,8 +29,8 @@ initLayout({ activePage: 'catalogo', isSubpage: true });
 const params = new URLSearchParams(window.location.search);
 /** Id numérico pedido en la URL. Si falta, usamos 1 como respaldo. */
 const productId = Number(params.get('id') || 1);
-/** Producto encontrado en el inventario, o undefined si no existe. */
-const product = findProduct(productId);
+/** Producto de la ficha. Se completa en init() desde la API; undefined si no existe. */
+let product;
 
 /* ── Referencias al DOM ──────────────────────────────────────────────── */
 
@@ -234,8 +234,23 @@ function wireQuantityControls(p, agotado) {
 
 /* ── Arranque de la página ───────────────────────────────────────────── */
 
-if (product) {
-  renderProduct(product);
-} else {
-  renderNotFound();
+/**
+ * Carga el producto desde la API (caché primero, luego consulta directa) y dibuja la ficha.
+ * Si la API falla, muestra el motivo dentro de la página en lugar de un 404 engañoso.
+ */
+async function init() {
+  try {
+    await refreshProducts();
+    product = findProduct(productId) ?? (await fetchProduct(productId));
+  } catch (err) {
+    container.innerHTML = html`<p class="product-detail__error">${err.message}</p>`;
+    return;
+  }
+  if (product) {
+    renderProduct(product);
+  } else {
+    renderNotFound();
+  }
 }
+
+init();

@@ -11,7 +11,14 @@
  */
 
 import { CATEGORY_LABELS, RUBRO_LABELS } from '../../api/data.js';
-import { getProducts, saveProducts } from '../../api/products.js';
+import {
+  getProducts,
+  refreshProducts,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+  uploadProductImage,
+} from '../../api/products.js';
 import { formatARS, resolveImgPath } from '../../utils/utils.js';
 import { html } from '../../utils/html.js';
 import { validateProduct } from '../../api/validation.js';
@@ -156,7 +163,6 @@ function initInventoryPage() {
     document.getElementById('inv-kcal').value = p.caloriasAprox || '';
     document.getElementById('inv-porcion').value = p.porcionOTipo || '';
     document.getElementById('inv-stock').value = p.stock ?? 0;
-    document.getElementById('inv-image').value = p.image;
     document.getElementById('inv-desc').value = p.description;
     form.scrollIntoView({ behavior: 'smooth', block: 'start' }); // en el móvil, el formulario queda arriba
     showToast(`Editando "${p.name}"`);
@@ -201,10 +207,14 @@ function initInventoryPage() {
         }))
       )
         return;
-      // Volvemos a leer para no sobrescribir cambios hechos mientras el diálogo estaba abierto.
-      saveProducts(getProducts().filter((item) => item.id !== p.id));
-      render();
-      showToast('Producto eliminado.');
+      try {
+        await deleteProduct(p.id);
+        await refreshProducts();
+        render();
+        showToast('Producto eliminado.');
+      } catch (err) {
+        showToast(err.message);
+      }
     }
   }
   tbody.addEventListener('click', onListClick);
@@ -231,7 +241,6 @@ function initInventoryPage() {
         rubro === 'rotiseria' ? Number(document.getElementById('inv-kcal').value || 0) : 0,
       porcionOTipo: document.getElementById('inv-porcion').value.trim() || 'Individual',
       stock: Number(document.getElementById('inv-stock').value || 10),
-      image: document.getElementById('inv-image').value.trim() || 'assets/milanesa-napolitana.jpg',
       description:
         document.getElementById('inv-desc').value.trim() || 'Producto de Curl & Milanesa.',
     };
@@ -240,7 +249,6 @@ function initInventoryPage() {
   form.addEventListener('submit', async (e) => {
     // Evita la recarga nativa para validar y guardar desde JavaScript.
     e.preventDefault();
-    const products = getProducts();
     const idVal = document.getElementById('inv-id').value; // vacío = alta; con valor = edición
     const payload = readForm();
 
@@ -258,20 +266,16 @@ function initInventoryPage() {
     button.setAttribute('aria-busy', 'true');
     try {
       await new Promise((resolve) => setTimeout(resolve, 0));
-      if (idVal) {
-        const target = products.find((p) => p.id === Number(idVal));
-        if (target) Object.assign(target, payload);
-        showToast('Producto actualizado.');
-      } else {
-        const nextId = Math.max(0, ...products.map((p) => p.id)) + 1;
-        products.push({ id: nextId, ...payload });
-        showToast('Producto creado.');
-      }
-
-      saveProducts(products);
+      const saved = idVal ? await updateProduct(Number(idVal), payload) : await createProduct(payload);
+      const file = document.getElementById('inv-image-file')?.files?.[0];
+      if (file) await uploadProductImage(saved.id, file);
+      showToast(idVal ? 'Producto actualizado.' : 'Producto creado.');
+      await refreshProducts();
       form.reset(); // limpia los campos
       document.getElementById('inv-id').value = ''; // y deja la página en modo alta
       render();
+    } catch (err) {
+      showToast(err.message);
     } finally {
       button.disabled = false;
       button.classList.remove('button--loading');
@@ -284,7 +288,7 @@ function initInventoryPage() {
     document.getElementById('inv-id').value = '';
   });
 
-  render();
+  refreshProducts().then(render).catch((err) => showToast(err.message));
 }
 
 if (requireAdmin(true)) {

@@ -12,6 +12,7 @@ import { getUser, logoutUser } from '../../api/session.js';
 import { getOrders } from '../../api/orders.js';
 import { statusBadge } from '../../components/badge.js';
 import { addToCart } from '../../api/cart.js';
+import { refreshProducts } from '../../api/products.js';
 import { formatARS } from '../../utils/utils.js';
 import { html } from '../../utils/html.js';
 import { initLayout } from '../../components/layout.js';
@@ -57,8 +58,8 @@ document.getElementById('account-avatar').textContent = initialsOf(displayName);
 
 /** Contenedor donde se dibujan las tarjetas de pedido. */
 const ordersList = document.getElementById('account-orders-list');
-/** Todos los pedidos guardados (del más nuevo al más viejo). */
-const orders = getOrders();
+/** Pedidos del usuario (del más nuevo al más viejo). Se cargan desde la API en init(). */
+let orders = [];
 
 /**
  * Dibuja una tarjeta de pedido: encabezado, líneas, ahorro y total.
@@ -110,7 +111,25 @@ function orderCardTemplate(order) {
   </article>`;
 }
 
-ordersList.innerHTML = orders.map(orderCardTemplate).join('');
+/** Dibuja el historial; si está vacío muestra un mensaje en lugar de una lista vacía. */
+function renderOrders() {
+  ordersList.innerHTML = orders.length
+    ? orders.map(orderCardTemplate).join('')
+    : '<p class="account-orders__empty">Todavía no tenés pedidos.</p>';
+}
+
+/** Carga el catálogo (para "Repetir pedido") y el historial desde la API. */
+async function init() {
+  try {
+    await refreshProducts();
+    orders = await getOrders();
+  } catch (err) {
+    showToast(err.message);
+  }
+  renderOrders();
+}
+
+init();
 
 /**
  * "Repetir pedido": agrega al carrito cada producto del pedido original.
@@ -135,7 +154,7 @@ ordersList.addEventListener('click', (e) => {
 
 /* ── Cerrar sesión ───────────────────────────────────────────────────── */
 
-document.getElementById('logout-btn')?.addEventListener('click', () => {
-  logoutUser(); // vuelve el usuario a invitado
+document.getElementById('logout-btn')?.addEventListener('click', async () => {
+  await logoutUser(); // revoca el token en la API y vuelve el usuario a invitado
   window.location.href = '../auth/auth.html';
 });

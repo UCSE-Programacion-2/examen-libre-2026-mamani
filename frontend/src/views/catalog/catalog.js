@@ -2,6 +2,7 @@
  * catalog.js — LÓGICA DE LA PÁGINA PRINCIPAL (index.html).
  *
  * Responsabilidades:
+ *   0. Cargar el catálogo desde la API antes de dibujarlo.
  *   1. Leer los filtros del formulario (rubro, categoría, proteína mínima, precio máximo).
  *   2. Filtrar la lista de productos según esos filtros.
  *   3. Dibujar las tarjetas de producto (o un mensaje si no hay resultados).
@@ -11,7 +12,7 @@
  */
 
 import { CATEGORY_LABELS, RUBRO_LABELS } from '../../api/data.js';
-import { getProducts } from '../../api/products.js';
+import { getProducts, refreshProducts } from '../../api/products.js';
 import { addToCart } from '../../api/cart.js';
 import { formatARS, resolveImgPath } from '../../utils/utils.js';
 import { html } from '../../utils/html.js';
@@ -188,4 +189,14 @@ grid.innerHTML = Array.from(
   () =>
     '<div class="skeleton-card" aria-hidden="true"><div class="skeleton-card__media"></div><div class="skeleton-card__line"></div><div class="skeleton-card__line"></div></div>',
 ).join('');
-requestAnimationFrame(() => requestAnimationFrame(render));
+/** Carga el catálogo desde la API antes de dibujarlo; si falla, muestra el motivo en un aviso. */
+async function loadCatalog() {
+  try {
+    await refreshProducts();
+  } catch (err) {
+    showToast(err.message);
+  }
+  render();
+}
+
+requestAnimationFrame(() => requestAnimationFrame(loadCatalog));
