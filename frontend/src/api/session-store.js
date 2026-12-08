@@ -32,6 +32,17 @@ export function saveSession(auth) {
   });
 }
 
+/**
+ * Reemplaza solo los datos públicos del usuario y deja los tokens como están.
+ * No hace nada si no hay sesión.
+ * @param {{id:string, name:string, email:string, role:string}} user
+ */
+export function updateSessionUser(user) {
+  const session = getSession();
+  if (!session) return;
+  writeJson(KEYS.SESSION, { ...session, user });
+}
+
 /** Borra la sesión local. No avisa al servidor: eso lo hace session.logoutUser. */
 export function clearSession() {
   removeKey(KEYS.SESSION);

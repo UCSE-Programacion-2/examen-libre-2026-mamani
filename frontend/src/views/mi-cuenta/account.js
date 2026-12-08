@@ -8,7 +8,7 @@
  *   4. "Cerrar sesión": borra la sesión y vuelve al login.
  */
 
-import { getUser, logoutUser } from '../../api/session.js';
+import { getUser, logoutUser, refreshCurrentUser } from '../../api/session.js';
 import { getOrders } from '../../api/orders.js';
 import { statusBadge } from '../../components/badge.js';
 import { addToCart } from '../../api/cart.js';
@@ -23,15 +23,15 @@ initLayout({ activePage: 'mi-cuenta', isSubpage: true });
 
 /* ── Datos del usuario ───────────────────────────────────────────────── */
 
-/** Usuario actual. Si nadie inició sesión, el guest tiene name/email vacíos. */
-const user = getUser();
 /**
- * Nombre a mostrar. Un visitante sin sesión ve un nombre de demostración.
+ * Datos a mostrar. Un visitante sin sesión ve un perfil de demostración.
  * (Dato de muestra: no es un usuario real.)
+ * @param {{isAuthenticated:boolean, name:string, email:string}} u - Usuario de session.js.
+ * @returns {{name:string, email:string}}
  */
-const displayName = user.isAuthenticated ? user.name : 'Mateo Quispe';
-/** Email a mostrar, con la misma lógica que el nombre. */
-const displayEmail = user.isAuthenticated ? user.email : 'mateo.quispe@jujuy.com';
+function profileFrom(u) {
+  return u.isAuthenticated ? { name: u.name, email: u.email } : { name: 'invitado', email: 'guest@jujuy.com' };
+}
 
 /**
  * Inicial(es) del nombre para el avatar. "Lucía Aramayo" → "LA".
@@ -50,9 +50,15 @@ function initialsOf(name) {
 
 /* ── Pintado de datos de perfil ──────────────────────────────────────── */
 
-document.getElementById('account-name').textContent = displayName; // textContent: sin riesgo de HTML
-document.getElementById('account-email').textContent = displayEmail;
-document.getElementById('account-avatar').textContent = initialsOf(displayName);
+/**
+ * Pinta nombre, email e inicial. textContent: sin riesgo de HTML.
+ * @param {{name:string, email:string}} profile
+ */
+function paintProfile({ name, email }) {
+  document.getElementById('account-name').textContent = name;
+  document.getElementById('account-email').textContent = email;
+  document.getElementById('account-avatar').textContent = initialsOf(name);
+}
 
 /* ── Historial de pedidos ────────────────────────────────────────────── */
 
@@ -120,6 +126,13 @@ function renderOrders() {
 
 /** Carga el catálogo (para "Repetir pedido") y el historial desde la API. */
 async function init() {
+  // Primero los datos locales (sin esperar red); después, los de GET /api/auth/me.
+  paintProfile(profileFrom(getUser()));
+  try {
+    paintProfile(profileFrom((await refreshCurrentUser()) ?? getUser()));
+  } catch {
+    // Sin red: quedan los datos locales ya pintados.
+  }
   try {
     await refreshProducts();
     orders = await getOrders();
