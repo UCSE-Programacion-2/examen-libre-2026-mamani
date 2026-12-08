@@ -7,10 +7,11 @@
  *   3. Listar pedidos con búsqueda y filtros (cliente/N° de pedido, estado, tipo de compra).
  *   4. Cambiar el estado de un pedido (Listo → En preparación → Retirado).
  *
- * Antes, los KPIs eran números fijos. Ahora se recalculan siempre desde getOrders().
+ * Los KPIs y el ranking salen de GET /api/admin/sales/summary. Si ese pedido falla, se calculan desde los pedidos.
  */
 
 import { getAllOrders, updateOrderStatus } from '../../api/orders.js';
+import { getSalesSummary } from '../../api/sales.js';
 import { findProduct, refreshProducts } from '../../api/products.js';
 import { formatARS } from '../../utils/utils.js';
 import { computeKpis, computeBestsellers, filterOrders } from './sales-logic.js';
@@ -82,12 +83,11 @@ function initSalesPage() {
 
   /**
    * Dibuja la lista de "Más vendidos" con el rubro de cada producto.
-   * @param {Array<Object>} orders - Todos los pedidos.
+   * @param {Array<{productId:number, name:string, qty:number}>} top - Ranking ya calculado.
    */
-  function renderBestsellers(orders) {
+  function renderBestsellers(top) {
     const list = document.getElementById('bestsellers-list');
     if (!list) return;
-    const top = computeBestsellers(orders);
 
     if (top.length === 0) {
       list.innerHTML =
@@ -192,13 +192,27 @@ function initSalesPage() {
 
   /** Pedidos cargados desde la API. Los filtros de la página se aplican sobre este arreglo. */
   let orders = [];
+  /** Resumen de GET /api/admin/sales/summary. Null si todavía no cargó o falló. */
+  let summary = null;
+
+  /**
+   * Trae los indicadores desde la API. Si falla, queda en null y render() los calcula desde los pedidos.
+   */
+  async function loadSummary() {
+    try {
+      summary = await getSalesSummary();
+    } catch (err) {
+      summary = null;
+      showToast(err.message);
+    }
+  }
 
   /**
    * Redibuja KPIs, ranking, contador, tabla y tarjetas según el estado actual.
    */
   function render() {
-    renderKpis(computeKpis(orders));
-    renderBestsellers(orders);
+    renderKpis(summary ?? computeKpis(orders));
+    renderBestsellers(summary?.bestsellers ?? computeBestsellers(orders));
 
     const filtered = applyFilters(orders);
     countBadge.textContent = `${filtered.length} pedidos`;
@@ -233,7 +247,8 @@ function initSalesPage() {
       // Si la API rechaza el cambio, se vuelve a dibujar con el estado real.
       showToast(err.message);
     }
-    render(); // los KPIs de "pendientes" cambian al actualizar un estado
+    await loadSummary(); // "pendientes" cambia al actualizar un estado
+    render();
   }
   tbody.addEventListener('change', onStatusChange);
   cardList.addEventListener('change', onStatusChange);
@@ -246,6 +261,7 @@ function initSalesPage() {
     } catch (err) {
       showToast(err.message);
     }
+    await loadSummary();
     render();
   }
 
