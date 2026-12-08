@@ -7,7 +7,21 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../CurlAndMilanesa.Application/CurlAndMilanesa.Application.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+    <PackageReference Include="BCrypt.Net-Next" />
+    <PackageReference Include="Azure.Storage.Blobs" />
+  </ItemGroup>
+  
+  <ItemGroup>
     <ProjectReference Include="..\CurlAndMilanesa.Application\CurlAndMilanesa.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Extensions\" />
+    <Folder Include="Time\" />
+    <Folder Include="Security\" />
   </ItemGroup>
 
 </Project>

@@ -30,6 +30,7 @@
     <Folder Include="Controllers\" />
     <Folder Include="Contracts\" />
     <Folder Include="Mapping\" />
+    <Folder Include="Seeding\" />
     <Folder Include="Validation\" />
   </ItemGroup>
 

@@ -1,10 +1,11 @@
-
-using CurlAndMilanesa.Api.Errors;
-using CurlAndMilanesa.Api.Extensions;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CurlAndMilanesa.Api.Errors;
+using CurlAndMilanesa.Api.Extensions;
+using CurlAndMilanesa.Infrastructure.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSecurityInfrastructure(builder.Configuration);
 builder.Services.AddApiApplication();
 builder.Services.AddApiAuthentication(builder.Configuration);
 builder.Services.AddProblemDetails();
@@ -25,5 +26,5 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapApiOpenApi();
 app.MapControllers();
-//app.MapHealthChecks("/health");
+app.MapHealthChecks("/health");
 app.Run();

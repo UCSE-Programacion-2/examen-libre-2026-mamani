@@ -1,10 +1,35 @@
-namespace CurlAndMilanesa.Api.Extensions
+using CurlAndMilanesa.Application.Services.Auth;
+using CurlAndMilanesa.Application.Services.Catalog;
+using CurlAndMilanesa.Application.Services.Orders;
+using CurlAndMilanesa.Application.Services.Sales;
+using AutoMapper;
+using CurlAndMilanesa.Api.Mapping;
+using CurlAndMilanesa.Application.Handlers.Catalog.ListProducts;
+using CurlAndMilanesa.Api.Validation;
+using FluentValidation;
+using CurlAndMilanesa.Api.Seeding;
+
+namespace CurlAndMilanesa.Api.Extensions;
+/// <summary>Registra los casos de uso y validadores de la API.</summary>
+public static class ApiApplicationExtensions
 {
-  public static class ApiApplicationExtensions
+  /// <summary>Agrega servicios de aplicación y validación de solicitudes.</summary>
+  public static IServiceCollection AddApiApplication(this IServiceCollection services)
   {
-    public static IServiceCollection AddApiApplication(this IServiceCollection services)
-    {
-      return services;
-    }
+    services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblies(typeof(ListProductsQuery).Assembly));
+    services.AddSingleton<IMapper>(new MapperConfiguration(cfg => cfg.AddMaps(typeof(ProductProfile).Assembly)).CreateMapper());
+    services.AddSingleton<ProductResponseMapper>();
+    services.AddHostedService<CatalogImageSeeder>();
+    services.AddScoped<AuthService>();
+    services.AddScoped<ProductCatalogService>();
+    services.AddScoped<ProductAdminService>();
+    services.AddScoped<ProductImageService>();
+    services.AddScoped<OrderPlacementService>();
+    services.AddScoped<OrderQueryService>();
+    services.AddScoped<OrderStatusService>();
+    services.AddScoped<SalesService>();
+    services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>(filter: filter => filter.ValidatorType != typeof(GuestCheckoutValidator));
+    services.AddScoped<GuestCheckoutValidator>();
+    return services;
   }
 }
