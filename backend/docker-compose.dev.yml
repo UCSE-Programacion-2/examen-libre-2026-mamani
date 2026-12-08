@@ -1,0 +1,37 @@
+# Sobrescritura de desarrollo: uso con "docker compose -f docker-compose.yml -f docker-compose.dev.yml up".
+# MongoDB y Azurite se publican solo en loopback (127.0.0.1) para herramientas locales; nunca en producción.
+# Los puertos publicados necesitan la red "edge" (no interna), por eso ambos servicios se conectan también a ella.
+name: curl-milanesa
+
+services:
+  mongo:
+    ports:
+      - "127.0.0.1:27017:27017"
+    networks:
+      - data
+      - edge
+
+  azurite:
+    # Emulador local de Azure Blob Storage. No guarda datos reales.
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    restart: ${RESTART_POLICY:-unless-stopped}
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--blobPort", "10000", "--location", "/data", "--loose"]
+    ports:
+      - "127.0.0.1:10000:10000"
+    volumes:
+      - azurite-data:/data
+    networks:
+      - data
+      - edge
+
+  api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Catalog__SeedOnStartup: "true"
+      # Clave pública de la cuenta de desarrollo de Azurite, documentada por Microsoft; no es un secreto.
+      BlobStorage__ConnectionString: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;"
+      # URL que ve el navegador (el host "azurite" solo existe dentro de Docker).
+      BlobStorage__PublicBaseUrl: "http://127.0.0.1:10000/devstoreaccount1"
+
+volumes:
+  azurite-data:

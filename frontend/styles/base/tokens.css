@@ -1,0 +1,152 @@
+:root {
+  --color-white: #fff;
+  --color-black: #000;
+
+  --color-primary: #b71c1c;
+  --color-primary-hover: #991515;
+  --color-secondary: #1c1917;
+  --color-accent: #f59e0b;
+  --color-accent-soft: #fef3c7;
+  --color-accent-text: #92400e;
+
+  --color-bg: #faf8f5;
+  --color-bg-alt: #f3efea;
+  --color-surface: #fff;
+  --color-surface-hover: #f9f7f4;
+
+  --color-text: #1c1917;
+  --color-text-secondary: #57534e;
+  --color-text-muted: #78716c;
+  --color-text-inverse: #fafaf9;
+
+  --color-success: #15803d;
+  --color-success-bg: #dcfce7;
+  /* --color-warning define indicador de advertencia en claro; sin esta definición sus usos no recibirían este valor. */
+  --color-warning: #b45309;
+  --color-error: #b91c1c;
+  --color-error-bg: #fee2e2;
+  --color-error-border: #fecaca;
+  --color-info: #1d4ed8;
+  --color-info-bg: #dbeafe;
+
+  --color-border: #e7e5e4;
+  --color-border-hover: #d6d3d1;
+  --color-focus: #f59e0b;
+
+  --color-on-dark-text: #d6d3d1;
+  --color-on-dark-muted: #a8a29e;
+
+  --color-success-border: #86efac;
+  --color-danger-hover: #fecaca;
+  --color-secondary-hover: #292524;
+
+  --font-display: 'Barlow Condensed', 'Oswald', impact, sans-serif;
+  --font-body: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+  --text-4xl: 2.5rem;
+  --text-5xl: 3.5rem;
+
+  --font-regular: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+  --font-extrabold: 800;
+
+  --leading-tight: 1.15;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.65;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 1px 2px rgb(28, 25, 23, 0.05);
+  --shadow-md: 0 4px 12px rgb(28, 25, 23, 0.08);
+  --shadow-lg: 0 10px 24px rgb(28, 25, 23, 0.12);
+
+  --container-sm: 560px;
+  --container-lg: 1024px;
+  --container-xl: 1200px;
+
+  --control-height-sm: 34px;
+  --control-height-md: 42px;
+  --control-height-lg: 48px;
+
+  --duration-fast: 150ms;
+  --duration-normal: 200ms;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --navbar-height: 64px;
+
+  --z-modal: 400;
+  /* Por encima de navegación, debajo de avisos. */
+  --z-sticky: 200;
+  --z-toast: 500;
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Marca: el rojo se mantiene; el secundario pasa a un casi negro para contrastar. */
+  --color-secondary: #0c0a09;
+  --color-accent-soft: #451a03;
+  --color-accent-text: #fcd34d;
+
+  --color-bg: #0f0d0c;
+  --color-bg-alt: #181412;
+  --color-surface: #211d1a;
+  --color-surface-hover: #2c2724;
+
+  --color-text: #fafaf9;
+  --color-text-secondary: #d6d3d1;
+  --color-text-muted: #a8a29e;
+
+  --color-success: #86efac;
+  --color-success-bg: #14532d;
+  /* --color-warning define indicador de advertencia en oscuro; sin esta definición sus usos no recibirían este valor y quedaría el heredado. */
+  --color-warning: #fbbf24;
+  --color-error: #fca5a5;
+  --color-error-bg: #450a0a;
+  --color-error-border: #7f1d1d;
+  --color-info: #93c5fd;
+  --color-info-bg: #1e3a8a;
+
+  --color-border: #443c37;
+  --color-border-hover: #6b615a;
+
+  /* Rojo de marca más luminoso: el original tiene poco contraste sobre fondo oscuro. */
+  --color-primary: #dc2626;
+  --color-primary-hover: #ef4444;
+
+  /* Verde y rojo de estado con fondos oscuros; el texto claro se mantiene legible. */
+  --color-success-border: #166534;
+  --color-danger-hover: #7f1d1d;
+  --color-secondary-hover: #1f1b18;
+
+  /* Sombras más intensas, porque sobre fondo oscuro se notan menos. */
+  --shadow-sm: 0 1px 2px rgb(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgb(0, 0, 0, 0.5);
+  --shadow-lg: 0 10px 24px rgb(0, 0, 0, 0.6);
+}
