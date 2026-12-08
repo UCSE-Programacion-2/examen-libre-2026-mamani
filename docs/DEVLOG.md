@@ -94,10 +94,37 @@
 ---
 
 ## Etapa 2 — Backend Core & API REST (Issues #9–#15)
-* **PRs cerrados:** `#...`
-* **Decisiones de Modelado NoSQL y Seguridad (ADR-002):** *(Estructura del schema `Product`, validaciones, hashing `bcryptjs`, estrategia `JWT` y anonimización Ley 25.326)*
-* **Bloqueos resueltos:** *(Completar)*
-* **Uso y validación de IA:** *(Completar)*
+* **PRs cerrados:** `#3`
+* **Estado:** API REST en **.NET 10** (capas Domain, Application, Infrastructure y API) con MongoDB. Compila sin errores ni advertencias. Hay desviaciones respecto de la consigna, declaradas abajo.
+* **Decisiones de Modelado NoSQL y Seguridad (ADR-002):**
+  * **Stack:** la consigna pide Node.js (`bcryptjs`, `scripts/seed.js`, MVC en `config/`, `models/`, `routes/`). Implementé la API en .NET 10. Es una desviación declarada.
+  * **Colecciones e índices (MongoDB):** `users` con índice único en `Email`; `refresh_tokens` con índice único en `TokenHash` y TTL en `ExpiresAtUtc`; `orders` con índices en `CreatedAtUtc` (descendente), `Status`, `Email` y `UserId`; `products` con índices en `Rubro` y `Category`; `counters` para secuencias atómicas. Fuente: `MongoStartupInitializer.cs`.
+  * **IDs de productos:** enteros secuenciales desde la colección `counters` (contador `products` inicializado en 12, por los 12 productos del catálogo base).
+  * **Documento `Product`:** nombre, precio (entero), categoría, rubro, descripción, imagen, calorías, proteínas, `porcionOTipo` y stock, más `CreatedAtUtc` y `UpdatedAtUtc`.
+  * **Hash de contraseñas:** BCrypt (`BCrypt.Net-Next`, work factor 12). Cumple el propósito de `bcryptjs`.
+  * **JWT:** HMAC-SHA256 (HS256). Access token de 15 minutos; refresh token de 7 días. `Jwt:SigningKey` debe tener al menos 32 bytes; si no, la API no arranca.
+  * **Refresh tokens:** se entregan en crudo al cliente y se guardan hasheados con SHA-256.
+  * **Bloqueo de cuenta:** 5 intentos fallidos consecutivos bloquean la cuenta 60 segundos (429 `LOCKED`).
+  * **Rate limit:** global de 120 solicitudes por minuto por IP; política `auth` de 10 por minuto por IP. Ambas responden 429.
+  * **Errores:** un único `GlobalExceptionHandler` responde `application/problem+json` con el campo `code` (`NOT_FOUND`, `OUT_OF_STOCK`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `VALIDATION_ERROR`, `EMPTY_CART`, `INVALID_STATUS_TRANSITION`, `INTERNAL_ERROR`).
+  * **Ley 25.326:** no hay endpoint de anonimización de usuarios. El catálogo y los datos de prueba son ficticios y las contraseñas van hasheadas. `.env`, `secrets.json` y las cadenas de conexión quedan fuera del repo (`.gitignore`).
+  * **Desviaciones de contrato respecto de la consigna:**
+    * `GET /api/health` no existe: el health check está en `GET /health`, fuera de `/api`.
+    * Los filtros de `GET /api/products` usan nombres en español: `categoria`, `rubro`, `minProteina`, `maxPrecio` (la consigna dice `category`, `minProtein`, `maxPrice`).
+    * `npm run seed` no existe: el seed corre al arrancar, con `Catalog:SeedOnStartup`, y hay un seeder de imágenes.
+    * Los productos se modifican en `PUT` y `DELETE /api/admin/products/{id}`, bajo `AdminOnly` (no `verifyToken` + `requireAdmin`). El estado de pedidos usa `PATCH /api/admin/orders/{id}/status`.
+    * Hay códigos adicionales a los pedidos: 409, 413, 415, 422 y 429.
+* **Bloqueos resueltos:**
+  * **Autenticación SCRAM contra MongoDB:** la cadena de la API no coincidía con las credenciales del contenedor. Se resolvió con `scripts/set-user-secrets.ps1`, que pide usuario y clave, codifica la URL y agrega `authSource=admin`.
+  * **`UserSecretsId` faltante en una copia del proyecto:** `dotnet user-secrets` no encontraba el id. El script ejecuta `user-secrets init` si falta.
+  * **Contenedor de Mongo compartido entre dos copias:** ambas usan el mismo nombre de proyecto de Compose, así que comparten contenedor y volumen. Pendiente: decidir si se recrea el volumen con `down -v`.
+  * **13 advertencias CS1573 en build:** faltaban `<param>` en varios controladores. Corregidas.
+  * **Excepciones de validación cortadas por el debugger de VS:** no es un error; la API responde 422 `VALIDATION_ERROR`. Para probar sin cortes, usar Ctrl+F5 o `dotnet run`.
+  * **Swagger:** los 17 endpoints tienen resumen, parámetros y códigos de respuesta. Pendiente: descripciones de los campos de los DTO (CS1591 está suprimido).
+* **Uso y validación de IA:**
+  * **Herramienta:** Claude Code (Claude, Anthropic).
+  * **Asistió en:** en el armado de los scripts .ps1 y Dockerfile - YAML.
+  * **Verificación propia:** Scripts PS1 y Docker: verificados y ejecutados completos en mi entorno.
 
 ---
 

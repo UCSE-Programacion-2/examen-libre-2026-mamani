@@ -1,0 +1,59 @@
+# Configuración base orientada a producción: MongoDB privado y API como único punto de entrada.
+# Los secretos llegan desde el archivo de entorno (ver .env.example); nunca se versionan valores reales.
+name: curl-milanesa
+
+services:
+  mongo:
+    image: mongo:8.0
+    restart: ${RESTART_POLICY:-unless-stopped}
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?Definir MONGO_ROOT_USERNAME en el archivo de entorno}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Definir MONGO_ROOT_PASSWORD en el archivo de entorno}
+    volumes:
+      - mongo-data:/data/db
+    # Sin "ports": MongoDB solo es accesible desde la red privada "data".
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --username \"$$MONGO_INITDB_ROOT_USERNAME\" --password \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\" | grep -q 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: curl-milanesa-api:latest
+    restart: ${RESTART_POLICY:-unless-stopped}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MongoDb__ConnectionString: ${MONGODB_CONNECTION_STRING:?Definir MONGODB_CONNECTION_STRING en el archivo de entorno}
+      MongoDb__DatabaseName: ${MONGODB_DATABASE_NAME:-curl_milanesa}
+      # Azure Blob Storage de producción: cadena de conexión de la cuenta real (secreto, solo por entorno).
+      BlobStorage__ConnectionString: ${AZURE_STORAGE_CONNECTION_STRING:?Definir AZURE_STORAGE_CONNECTION_STRING en el archivo de entorno}
+      BlobStorage__ContainerName: ${BLOB_CONTAINER_NAME:-product-images}
+      Jwt__Issuer: ${JWT_ISSUER:-curl-milanesa-api}
+      Jwt__Audience: ${JWT_AUDIENCE:-curl-milanesa-web}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Definir JWT_SIGNING_KEY (32 bytes o más) en el archivo de entorno}
+      Auth__RefreshTokenDays: ${REFRESH_TOKEN_DAYS:-7}
+      Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      Bootstrap__AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN:-http://localhost:5500}
+      Catalog__SeedOnStartup: "false"
+    ports:
+      - "${API_PORT:-8080}:8080"
+    networks:
+      - data
+      - edge
+
+networks:
+  data:
+    internal: true
+  edge:
+
+volumes:
+  mongo-data:

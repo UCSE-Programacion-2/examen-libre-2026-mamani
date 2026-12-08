@@ -1,0 +1,16 @@
+**/bin
+**/obj
+**/.vs
+**/.vscode
+**/.idea
+tests
+odd
+docs
+.git
+.gitignore
+**/*.md
+**/*.user
+**/*.suo
+**/secrets.json
+Dockerfile
+docker-compose*.yml
