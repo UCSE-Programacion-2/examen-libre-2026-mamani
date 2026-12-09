@@ -6,9 +6,11 @@
  *   2. Dibujar el historial de pedidos con su estado y su total.
  *   3. "Repetir pedido": vuelve a poner esos productos en el carrito.
  *   4. "Cerrar sesión": borra la sesión y vuelve al login.
+ * Sin sesión redirige al login: esta página ya no muestra un perfil de demo para invitados.
  */
 
 import { getUser, logoutUser, refreshCurrentUser } from '../../api/session.js';
+import { requireSession } from '../../api/access.js';
 import { getOrders, getOrder } from '../../api/orders.js';
 import { statusBadge } from '../../components/badge.js';
 import { addToCart } from '../../api/cart.js';
@@ -24,13 +26,12 @@ initLayout({ activePage: 'mi-cuenta', isSubpage: true });
 /* ── Datos del usuario ───────────────────────────────────────────────── */
 
 /**
- * Datos a mostrar. Un visitante sin sesión ve un perfil de demostración.
- * (Dato de muestra: no es un usuario real.)
- * @param {{isAuthenticated:boolean, name:string, email:string}} u - Usuario de session.js.
+ * Datos a mostrar. Solo se llama con sesión activa (requireSession).
+ * @param {{name:string, email:string}} u - Usuario de session.js.
  * @returns {{name:string, email:string}}
  */
 function profileFrom(u) {
-  return u.isAuthenticated ? { name: u.name, email: u.email } : { name: 'invitado', email: 'guest@jujuy.com' };
+  return { name: u.name, email: u.email };
 }
 
 /**
@@ -142,7 +143,7 @@ async function init() {
   renderOrders();
 }
 
-init();
+if (requireSession(true)) init();
 
 /**
  * "Repetir pedido": agrega al carrito cada producto del pedido original.

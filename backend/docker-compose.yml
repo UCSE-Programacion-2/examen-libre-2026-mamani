@@ -42,10 +42,11 @@ services:
       Auth__RefreshTokenDays: ${REFRESH_TOKEN_DAYS:-7}
       Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
       Bootstrap__AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:-}
-      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN:-http://localhost:5500}
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN:-http://localhost:8080}
+      Cors__AllowedOrigins__1: http://127.0.0.1:${WEB_PORT:-8080}
       Catalog__SeedOnStartup: "false"
     ports:
-      - "${API_PORT:-8080}:8080"
+      - "${API_PORT:-5080}:5080"
     networks:
       - data
       - edge

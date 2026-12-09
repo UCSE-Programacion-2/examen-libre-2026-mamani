@@ -20,6 +20,8 @@ ENV ASPNETCORE_URLS=http://+:5080 \
     ASPNETCORE_ENVIRONMENT=Production \
     DOTNET_RUNNING_IN_CONTAINER=true
 # La imagen base trae el usuario "app" (UID 1654); la API nunca corre como root.
+# Directorio de claves de Data Protection con dueño "app", para que un volumen nuevo herede el permiso de escritura.
+RUN mkdir -p /home/app/.aspnet/DataProtection-Keys && chown -R app:app /home/app/.aspnet
 USER app
 EXPOSE 5080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
