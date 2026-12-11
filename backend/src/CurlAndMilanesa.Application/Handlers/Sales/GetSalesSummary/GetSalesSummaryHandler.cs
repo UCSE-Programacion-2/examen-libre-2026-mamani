@@ -1,5 +1,5 @@
-using CurlAndMilanesa.Application.Services.Sales;
 using CurlAndMilanesa.Application.Contracts;
+using CurlAndMilanesa.Application.Services.Sales;
 using MediatR;
 
 namespace CurlAndMilanesa.Application.Handlers.Sales.GetSalesSummary;

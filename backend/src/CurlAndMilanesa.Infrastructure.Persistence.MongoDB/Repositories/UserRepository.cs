@@ -20,7 +20,7 @@ internal sealed class UserRepository(IMongoDatabase db) : MongoRepository<UserDo
   public async Task<User?> GetByEmailAsync(string email, CancellationToken ct)
   {
     var normalized = email.Trim().ToLowerInvariant();
-    var filter = Builders<UserDocument>.Filter.Eq(x => x.Email, normalized);
+    var filter = Builders<UserDocument>.Filter.Eq(userDocument => userDocument.Email, normalized);
     var options = new FindOptions { Collation = new Collation("en", strength: CollationStrength.Secondary) };
     var d = await Collection.Find(filter, options).FirstOrDefaultAsync(ct);
     return d is null ? null : UserMapper.ToDomain(d);

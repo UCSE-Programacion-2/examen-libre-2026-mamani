@@ -1,6 +1,6 @@
+using CurlAndMilanesa.Application.Common;
 using CurlAndMilanesa.Application.Services.Orders;
 using CurlAndMilanesa.Domain.Orders;
-using CurlAndMilanesa.Application.Common;
 using MediatR;
 
 namespace CurlAndMilanesa.Application.Handlers.Orders.ListOrders;

@@ -13,7 +13,7 @@ internal sealed class MongoSequenceGenerator(IMongoDatabase database) : ISequenc
     var counters = database.GetCollection<CounterDocument>("counters");
 
     var counter = await counters.FindOneAndUpdateAsync(counterDocument => counterDocument.Id == name,
-        Builders<CounterDocument>.Update.Inc(x => x.Value, 1),
+        Builders<CounterDocument>.Update.Inc(counterDocument => counterDocument.Value, 1),
         new FindOneAndUpdateOptions<CounterDocument> { ReturnDocument = ReturnDocument.After }, ct);
 
     return counter?.Value ?? throw new InvalidOperationException($"Counter '{name}' is not initialized.");

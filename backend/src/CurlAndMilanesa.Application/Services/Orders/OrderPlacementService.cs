@@ -2,7 +2,9 @@ using CurlAndMilanesa.Application.Abstractions;
 using CurlAndMilanesa.Application.Contracts;
 using CurlAndMilanesa.Application.Exceptions;
 using CurlAndMilanesa.Domain.Common;
+using CurlAndMilanesa.Domain.Memberships;
 using CurlAndMilanesa.Domain.Orders;
+using CurlAndMilanesa.Domain.Products;
 
 namespace CurlAndMilanesa.Application.Services.Orders;
 
@@ -11,7 +13,7 @@ namespace CurlAndMilanesa.Application.Services.Orders;
 /// No hay transacción multi-documento. Si una línea no tiene stock o falla algo después de descontar, se repone lo ya descontado
 /// (compensación). Si el insert se confirma pero reporta error, la compensación podría reponer stock de un pedido que sí existe.
 /// </remarks>
-public sealed class OrderPlacementService(IProductRepository products, IOrderRepository orders, ISequenceGenerator sequences, IClock clock)
+public sealed class OrderPlacementService(IProductRepository products, IOrderRepository orders, ISequenceGenerator sequences, IClock clock, IMembershipRepository memberships)
 {
   /// <summary>Confirma el carrito. Lanza EmptyCartException, OutOfStockException o NotFoundException según corresponda.</summary>
   public async Task<Order> PlaceAsync(PlaceOrderInput input, CancellationToken ct)
@@ -31,17 +33,22 @@ public sealed class OrderPlacementService(IProductRepository products, IOrderRep
         .Select(group => new ProductQuantity(group.Key, group.Sum(item => item.Quantity))).ToArray();
 
     var lines = new List<OrderItem>();
+    var membershipProducts = new List<(Product Product, int Quantity)>();
     foreach (var quantity in quantities)
     {
       var product = await products.GetByIdAsync(quantity.ProductId, ct)
           ?? throw new NotFoundException("Product", quantity.ProductId.ToString());
       lines.Add(new OrderItem(product.Id, product.Name, product.Price, quantity.Quantity, product.Rubro));
+      if (product.Category == ProductCategory.GimnasioPases && product.Rubro == Rubro.Gimnasio &&
+          (product.PorcionOTipo == "Mensual" || product.PorcionOTipo == "Semanal"))
+        membershipProducts.Add((product, quantity.Quantity));
     }
 
     PersonName.Normalize(input.CustomerName);
     EmailAddress.Normalize(input.CustomerEmail);
 
     var decremented = new List<OrderItem>();
+    var orderPersisted = false;
     try
     {
       foreach (var line in lines)
@@ -59,11 +66,26 @@ public sealed class OrderPlacementService(IProductRepository products, IOrderRep
       var order = Order.Create(id, input.UserId, input.CustomerName ?? string.Empty,
           input.CustomerEmail ?? string.Empty, lines, clock.UtcNow);
       await orders.InsertAsync(order, ct);
+      orderPersisted = true;
+      if (order.UserId is not null)
+      {
+        var number = 0;
+        foreach (var (product, quantity) in membershipProducts)
+        {
+          var ends = product.PorcionOTipo == "Mensual" ? order.CreatedAtUtc.AddMonths(1) : order.CreatedAtUtc.AddDays(7);
+          for (var i = 0; i < quantity; i++)
+            await memberships.InsertAsync(new Membership($"MB-{order.Id[3..]}-{++number}", order.UserId, order.Id,
+              product.Id, product.Name, order.CreatedAtUtc, ends, MembershipStatus.Active), CancellationToken.None);
+        }
+        var current = await orders.GetByIdAsync(order.Id, CancellationToken.None);
+        if (current?.Status == OrderStatus.Cancelled)
+          await memberships.CancelByOrderAsync(order.Id, CancellationToken.None);
+      }
       return order;
     }
     catch (Exception original)
     {
-      await RestoreAsync(decremented, original, products);
+      if (!orderPersisted) await RestoreAsync(decremented, original, products);
       throw;
     }
   }

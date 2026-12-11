@@ -12,6 +12,7 @@
 import { getUser, logoutUser, refreshCurrentUser } from '../../api/session.js';
 import { requireSession } from '../../api/access.js';
 import { getOrders, getOrder } from '../../api/orders.js';
+import { getActiveMembership } from '../../api/memberships.js';
 import { statusBadge } from '../../components/badge.js';
 import { addToCart } from '../../api/cart.js';
 import { refreshProducts } from '../../api/products.js';
@@ -133,6 +134,19 @@ async function init() {
     paintProfile(profileFrom((await refreshCurrentUser()) ?? getUser()));
   } catch {
     // Sin red: quedan los datos locales ya pintados.
+  }
+  try {
+    const membership = await getActiveMembership();
+    if (membership) {
+      const card = document.getElementById('membership-card');
+      const date = new Date(membership.endsAtUtc).toLocaleDateString('es-AR', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' });
+      card.querySelector('.membership-card__title').textContent = membership.productName;
+      card.querySelector('.membership-card__text').textContent = `Acceso sala de musculación · Vence el ${date}.`;
+      card.querySelector('.membership-card__code').textContent = `Presentá tu DNI o código #${membership.id} en recepción.`;
+      card.hidden = false;
+    }
+  } catch (err) {
+    showToast(err.message);
   }
   try {
     await refreshProducts();

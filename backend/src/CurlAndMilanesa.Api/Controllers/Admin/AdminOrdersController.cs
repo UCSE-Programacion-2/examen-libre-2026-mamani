@@ -1,10 +1,10 @@
 using AutoMapper;
-using MediatR;
+using CurlAndMilanesa.Api.Contracts;
+using CurlAndMilanesa.Application.Contracts;
 using CurlAndMilanesa.Application.Handlers.Orders.ListOrders;
 using CurlAndMilanesa.Application.Handlers.Orders.UpdateOrderStatus;
-using CurlAndMilanesa.Api.Contracts;
 using FluentValidation;
-using CurlAndMilanesa.Application.Contracts;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -35,7 +35,7 @@ public sealed class AdminOrdersController(IMediator mediator, IMapper mapper, IV
                                                        [FromQuery] string? type, [FromQuery] int page = 1,
                                                        [FromQuery] int pageSize = 50, CancellationToken ct = default) =>
       (await mediator.Send(new ListOrdersQuery(new OrderFilter(query, status, type), page, pageSize), ct))
-                      .Map(o => mapper.Map<OrderResponse>(o));
+                      .Map(order => mapper.Map<OrderResponse>(order));
 
 
   /// <summary>Actualiza el estado de un pedido.</summary>

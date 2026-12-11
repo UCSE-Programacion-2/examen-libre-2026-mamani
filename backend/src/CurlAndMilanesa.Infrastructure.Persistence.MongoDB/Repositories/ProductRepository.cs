@@ -17,29 +17,29 @@ internal sealed class ProductRepository(IMongoDatabase db) : MongoRepository<Pro
     var f = Builders<ProductDocument>.Filter;
     var filter = f.Empty;
 
-    if (productQuery.Rubro is { } r) filter &= f.Eq(x => x.Rubro, r);
+    if (productQuery.Rubro is { } r) filter &= f.Eq(productDocument => productDocument.Rubro, r);
 
-    if (productQuery.Category is { } c) filter &= f.Eq(x => x.Category, c);
+    if (productQuery.Category is { } c) filter &= f.Eq(productDocument => productDocument.Category, c);
 
-    if (productQuery.MinProteina is > 0) filter &= f.Gte(x => x.ProteinasGramos, productQuery.MinProteina.Value);
+    if (productQuery.MinProteina is > 0) filter &= f.Gte(productDocument => productDocument.ProteinasGramos, productQuery.MinProteina.Value);
 
-    if (productQuery.MaxPrecio is > 0) filter &= f.Lte(x => x.Price, productQuery.MaxPrecio.Value);
+    if (productQuery.MaxPrecio is > 0) filter &= f.Lte(productDocument => productDocument.Price, productQuery.MaxPrecio.Value);
 
     if (!string.IsNullOrWhiteSpace(productQuery.Text))
     {
       var re = new BsonRegularExpression
     (Regex.Escape(productQuery.Text.Trim()), "i");
-      filter &= f.Or(f.Regex(x => x.Name, re), f.Regex(x => x.Description, re));
+      filter &= f.Or(f.Regex(productDocument => productDocument.Name, re), f.Regex(productDocument => productDocument.Description, re));
     }
 
     var s = Builders<ProductDocument>.Sort;
 
     var sort = productQuery.SortBy switch
     {
-      ProductSortField.Name => productQuery.Descending ? s.Descending(x => x.Name) : s.Ascending(x => x.Name),
-      ProductSortField.Price => productQuery.Descending ? s.Descending(x => x.Price) : s.Ascending(x => x.Price),
-      ProductSortField.Proteinas => productQuery.Descending ? s.Descending(x => x.ProteinasGramos) : s.Ascending(x => x.ProteinasGramos),
-      _ => productQuery.Descending ? s.Descending(x => x.Id) : s.Ascending(x => x.Id)
+      ProductSortField.Name => productQuery.Descending ? s.Descending(productDocument => productDocument.Name) : s.Ascending(productDocument => productDocument.Name),
+      ProductSortField.Price => productQuery.Descending ? s.Descending(productDocument => productDocument.Price) : s.Ascending(productDocument => productDocument.Price),
+      ProductSortField.Proteinas => productQuery.Descending ? s.Descending(productDocument => productDocument.ProteinasGramos) : s.Ascending(productDocument => productDocument.ProteinasGramos),
+      _ => productQuery.Descending ? s.Descending(productDocument => productDocument.Id) : s.Ascending(productDocument => productDocument.Id)
     };
 
     var page = await FindPagedAsync(filter, sort, productQuery.Page, productQuery.PageSize, ct);
@@ -61,8 +61,8 @@ internal sealed class ProductRepository(IMongoDatabase db) : MongoRepository<Pro
   public Task<bool> DeleteAsync(int id, CancellationToken ct) => base.DeleteAsync(id, ct);
 
   /// <summary>Descuenta stock solo si alcanza, de forma atómica ante compras concurrentes.</summary>
-  public async Task<bool> TryDecrementStockAsync(int id, int quantity, CancellationToken ct) => (await Collection.UpdateOneAsync(x => x.Id == id && x.Stock >= quantity, Builders<ProductDocument>.Update.Inc(x => x.Stock, -quantity).Set(x => x.UpdatedAtUtc, DateTime.UtcNow), cancellationToken: ct)).ModifiedCount == 1;
+  public async Task<bool> TryDecrementStockAsync(int id, int quantity, CancellationToken ct) => (await Collection.UpdateOneAsync(productDocument => productDocument.Id == id && productDocument.Stock >= quantity, Builders<ProductDocument>.Update.Inc(productDocument => productDocument.Stock, -quantity).Set(productDocument => productDocument.UpdatedAtUtc, DateTime.UtcNow), cancellationToken: ct)).ModifiedCount == 1;
 
   /// <summary>Devuelve unidades al stock de un producto.</summary>
-  public async Task RestoreStockAsync(int id, int quantity, CancellationToken ct) => await Collection.UpdateOneAsync(x => x.Id == id, Builders<ProductDocument>.Update.Inc(x => x.Stock, quantity).Set(x => x.UpdatedAtUtc, DateTime.UtcNow), cancellationToken: ct);
+  public async Task RestoreStockAsync(int id, int quantity, CancellationToken ct) => await Collection.UpdateOneAsync(productDocument => productDocument.Id == id, Builders<ProductDocument>.Update.Inc(productDocument => productDocument.Stock, quantity).Set(productDocument => productDocument.UpdatedAtUtc, DateTime.UtcNow), cancellationToken: ct);
 }

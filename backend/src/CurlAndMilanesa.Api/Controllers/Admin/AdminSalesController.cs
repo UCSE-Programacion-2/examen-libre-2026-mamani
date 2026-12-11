@@ -1,7 +1,7 @@
 using AutoMapper;
-using MediatR;
-using CurlAndMilanesa.Application.Handlers.Sales.GetSalesSummary;
 using CurlAndMilanesa.Api.Contracts;
+using CurlAndMilanesa.Application.Handlers.Sales.GetSalesSummary;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

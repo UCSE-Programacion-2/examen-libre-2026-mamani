@@ -1,13 +1,14 @@
-using CurlAndMilanesa.Application.Services.Auth;
-using CurlAndMilanesa.Application.Services.Catalog;
-using CurlAndMilanesa.Application.Services.Orders;
-using CurlAndMilanesa.Application.Services.Sales;
 using AutoMapper;
 using CurlAndMilanesa.Api.Mapping;
-using CurlAndMilanesa.Application.Handlers.Catalog.ListProducts;
-using CurlAndMilanesa.Api.Validation;
-using FluentValidation;
 using CurlAndMilanesa.Api.Seeding;
+using CurlAndMilanesa.Api.Validation;
+using CurlAndMilanesa.Application.Handlers.Catalog.ListProducts;
+using CurlAndMilanesa.Application.Services.Auth;
+using CurlAndMilanesa.Application.Services.Catalog;
+using CurlAndMilanesa.Application.Services.Memberships;
+using CurlAndMilanesa.Application.Services.Orders;
+using CurlAndMilanesa.Application.Services.Sales;
+using FluentValidation;
 
 namespace CurlAndMilanesa.Api.Extensions;
 /// <summary>Registra los casos de uso y validadores de la API.</summary>
@@ -27,6 +28,7 @@ public static class ApiApplicationExtensions
     services.AddScoped<OrderPlacementService>();
     services.AddScoped<OrderQueryService>();
     services.AddScoped<OrderStatusService>();
+    services.AddScoped<MembershipService>();
     services.AddScoped<SalesService>();
     services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>(filter: filter => filter.ValidatorType != typeof(GuestCheckoutValidator));
     services.AddScoped<GuestCheckoutValidator>();

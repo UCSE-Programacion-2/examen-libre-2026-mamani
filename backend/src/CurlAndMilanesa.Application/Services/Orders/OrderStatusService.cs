@@ -5,7 +5,7 @@ using CurlAndMilanesa.Domain.Orders;
 namespace CurlAndMilanesa.Application.Services.Orders;
 
 /// <summary>Cambia el estado de un pedido. Cancelar devuelve stock exactamente una vez.</summary>
-public sealed class OrderStatusService(IProductRepository products, IOrderRepository orders)
+public sealed class OrderStatusService(IProductRepository products, IOrderRepository orders, IMembershipRepository memberships)
 {
   /// <summary>Aplica la transición. "Cancelado" es final y las transiciones concurrentes no se pisan.</summary>
   /// <remarks>
@@ -29,6 +29,7 @@ public sealed class OrderStatusService(IProductRepository products, IOrderReposi
         return await orders.GetByIdAsync(orderId, ct) ?? throw new NotFoundException("Order", orderId);
       }
 
+      await memberships.CancelByOrderAsync(orderId, CancellationToken.None);
       foreach (var item in order.Items)
       {
         await products.RestoreStockAsync(item.ProductId, item.Quantity, CancellationToken.None);

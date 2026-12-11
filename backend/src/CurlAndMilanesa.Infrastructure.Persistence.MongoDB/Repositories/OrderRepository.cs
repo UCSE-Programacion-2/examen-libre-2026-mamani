@@ -27,7 +27,7 @@ internal sealed class OrderRepository(IMongoDatabase db) : MongoRepository<Order
     if (!string.IsNullOrWhiteSpace(orderQuery.Text))
     {
       var regex = new BsonRegularExpression(Regex.Escape(orderQuery.Text.Trim()), "i");
-      filter &= filterOrderDocument.Or(filterOrderDocument.Regex(x => x.CustomerName, regex),
+      filter &= filterOrderDocument.Or(filterOrderDocument.Regex(orderDocument => orderDocument.CustomerName, regex),
         filterOrderDocument.Regex(orderDocument => orderDocument.Id, regex));
     }
 
