@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/tests/">
+    <Project Path="tests/CurlAndMilanesa.UnitTests/CurlAndMilanesa.UnitTests.csproj" />
+  </Folder>
   <Project Path="src/CurlAndMilanesa.Api/CurlAndMilanesa.Api.csproj" Id="30103f1a-d663-41bc-84b9-fca1e7455a26" />
   <Project Path="src/CurlAndMilanesa.Application/CurlAndMilanesa.Application.csproj" Id="a8724f8b-07d7-41ed-9431-8b0f834cf5c7" />
   <Project Path="src/CurlAndMilanesa.Domain/CurlAndMilanesa.Domain.csproj" Id="616842f5-e482-47d5-9014-caeef87393c3" />
