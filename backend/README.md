@@ -47,7 +47,7 @@ Los secretos se guardan fuera del repositorio. Cambiar `Jwt:SigningKey` invalida
 2. Abrí `CurlAndMilanesa.slnx` en Visual Studio 2026.
 3. Elegí el proyecto de inicio `CurlAndMilanesa.Api` y el perfil `http`.
 4. Presioná **F5**.
-5. Comprobá: `http://localhost:5080/health` debe responder `Healthy`.
+5. Comprobá: `http://localhost:5080/api/health` debe responder `{ "status": "ok", "service": "curl_y_milanesa", "token": "..." }` con el `Health:Token` de `appsettings.json` (o `Health__Token` si lo sobrescribís). `http://localhost:5080/health` sigue respondiendo `Healthy` (chequeo de Mongo).
 
 Si aparece `MongoAuthenticationException` (SCRAM), las credenciales de `set-user-secrets.ps1` no coinciden con el contenedor de Mongo. Volvé a correr el paso 2 con los valores de `.env`.
 
@@ -57,7 +57,7 @@ Si aparece `MongoAuthenticationException` (SCRAM), las credenciales de `set-user
 powershell -ExecutionPolicy Bypass -File .\scripts\start-dev-docker.ps1
 ```
 
-El script valida la configuración de Compose, construye y levanta `mongo`, `azurite` y `api`, y espera a que `http://localhost:8080/health` responda. Para otro puerto: `-ApiPort 8081` (o `API_PORT` en `.env`).
+El script valida la configuración de Compose, construye y levanta `mongo`, `azurite` y `api`, y espera a que `http://localhost:8080/api/health` responda con el token de `Health:Token`. Para otro puerto: `-ApiPort 8081` (o `API_PORT` en `.env`).
 
 En esta opción no hace falta `set-user-secrets.ps1`: la API toma los valores de `.env`.
 

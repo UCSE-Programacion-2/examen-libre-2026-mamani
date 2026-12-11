@@ -17,7 +17,8 @@ namespace CurlAndMilanesa.Api.Controllers;
 /// <summary>Gestiona la creación y consulta de pedidos.</summary>
 [ApiController]
 [Route("api/orders")]
-public sealed class OrdersController(IMediator mediator, IMapper mapper, IValidator<PlaceOrderRequest> validator, GuestCheckoutValidator guestValidator) : ControllerBase
+public sealed class OrdersController(IMediator mediator, IMapper mapper, IValidator<PlaceOrderRequest> validator, GuestCheckoutValidator guestValidator,
+                                    IValidator<PageQuery> pageValidator) : ControllerBase
 {
   /// <summary>Confirma un pedido de cliente invitado o autenticado.</summary>
   /// <remarks>
@@ -77,7 +78,10 @@ public sealed class OrdersController(IMediator mediator, IMapper mapper, IValida
   [ProducesResponseType(typeof(PagedResponse<OrderResponse>), StatusCodes.Status200OK)]
   [ProducesResponseType(StatusCodes.Status401Unauthorized)]
   [Authorize]
-  public async Task<PagedResponse<OrderResponse>> Mine([FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default) =>
-                                                  (await mediator.Send(new ListMyOrdersQuery(User.FindFirstValue("sub")!,
-                                                  page, pageSize), ct)).Map(order => mapper.Map<OrderResponse>(order));
+  public async Task<PagedResponse<OrderResponse>> Mine([FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default)
+  {
+    await pageValidator.ValidateAndThrowAsync(new PageQuery(page, pageSize), ct);
+    return (await mediator.Send(new ListMyOrdersQuery(User.FindFirstValue("sub")!, page, pageSize), ct))
+        .Map(order => mapper.Map<OrderResponse>(order));
+  }
 }

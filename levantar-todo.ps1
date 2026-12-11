@@ -83,7 +83,7 @@ $env:CORS_ALLOWED_ORIGIN = "http://localhost:$WebPort"
 $env:FRONT_DIR = $frontDir
 $env:NGINX_CONF = $nginxConf
 
-# 4. Backend: validación, build (usa caché) y espera a /health. Lo hace su propio script.
+# 4. Backend: validación, build (usa caché) y espera a /api/health (token verificado). Lo hace su propio script.
 #    Si falla (por ejemplo, la API no queda sana), igual se levanta el frontend y el error se muestra al final.
 $backendError = $null
 Write-Host 'Levantando backend (mongo, azurite, api) con start-dev-docker.ps1...'
@@ -119,7 +119,7 @@ Write-Host ''
 Write-Host 'Todo levantado. URLs para validar:'
 Write-Host "  Tienda:       $base/"
 Write-Host "  Login:        $base/src/views/auth/auth.html"
-Write-Host "  API health:   http://127.0.0.1:$ApiPort/health"
+Write-Host "  API health:   http://127.0.0.1:$ApiPort/api/health"
 Write-Host ''
 Write-Host 'Pantallas de error (directo):'
 foreach ($code in @(400, 401, 403, 404, 429, 500, 502, 503, 504)) {
