@@ -1,5 +1,6 @@
 using CurlAndMilanesa.Application.Abstractions;
 using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Documents;
+using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Sessions;
 using MongoDB.Driver;
 
 namespace CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Sequences;
@@ -12,7 +13,7 @@ internal sealed class MongoSequenceGenerator(IMongoDatabase database) : ISequenc
   {
     var counters = database.GetCollection<CounterDocument>("counters");
 
-    var counter = await counters.FindOneAndUpdateAsync(counterDocument => counterDocument.Id == name,
+    var counter = await counters.FindOneAndUpdateInSessionAsync(counterDocument => counterDocument.Id == name,
         Builders<CounterDocument>.Update.Inc(counterDocument => counterDocument.Value, 1),
         new FindOneAndUpdateOptions<CounterDocument> { ReturnDocument = ReturnDocument.After }, ct);
 

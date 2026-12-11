@@ -39,7 +39,9 @@ public static class MongoPersistenceExtensions
     services.AddSingleton<IMembershipRepository, MembershipRepository>();
     services.AddSingleton<IUserRepository, UserRepository>();
     services.AddSingleton<IRefreshTokenRepository, RefreshTokenRepository>();
+    services.AddSingleton<IRevokedAccessTokenRepository, RevokedAccessTokenRepository>();
     services.AddSingleton<ISequenceGenerator, MongoSequenceGenerator>();
+    services.AddSingleton<IUnitOfWork, MongoUnitOfWork>();
     services.AddHostedService<MongoStartupInitializer>();
     services.AddMongoHealthCheck();
 

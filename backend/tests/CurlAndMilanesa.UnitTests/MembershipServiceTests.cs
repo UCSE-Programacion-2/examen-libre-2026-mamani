@@ -44,6 +44,8 @@ public sealed class MembershipServiceTests
 
     public Task InsertAsync(Membership membership, CancellationToken ct) => Task.CompletedTask;
 
+    public Task<bool> ExistsForOrderAsync(string orderId, CancellationToken ct) => Task.FromResult(false);
+
     public Task<Membership?> GetActiveAsync(string userId, DateTimeOffset now, CancellationToken ct)
     {
       LastUserId = userId;

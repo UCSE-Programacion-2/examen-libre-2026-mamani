@@ -1,5 +1,4 @@
 namespace CurlAndMilanesa.Api.Contracts;
 
-/// <summary>Datos de sesión y tokens.</summary>
-public sealed record AuthResponse(MeResponse User, string AccessToken, DateTimeOffset AccessTokenExpiresAtUtc,
-                                  string RefreshToken, DateTimeOffset RefreshTokenExpiresAtUtc);
+/// <summary>Datos de sesión. El refresh token viaja en cookie HttpOnly, no en el cuerpo.</summary>
+public sealed record AuthResponse(MeResponse User, string AccessToken, DateTimeOffset AccessTokenExpiresAtUtc);

@@ -15,7 +15,8 @@ Nombres de campos en JSON: camelCase. Fechas en UTC, formato ISO 8601.
 ### Autenticación
 
 * Header: `Authorization: Bearer <accessToken>`.
-* El access token se obtiene en `register`, `login` o `refresh`.
+* El access token se obtiene en `register`, `login` o `refresh`. Dura 15 minutos y el cliente lo guarda solo en memoria.
+* El refresh token nunca va en el JSON: viaja en la cookie `HttpOnly` `cm_refresh` (ver sección 2). Las peticiones desde el navegador usan `credentials: 'include'`.
 * Roles: `client` (cliente) y `admin`. Los endpoints `/api/admin/*` exigen la política `AdminOnly` (rol `admin`).
 
 ### Rate limiting
@@ -118,27 +119,28 @@ Los scripts que levantan la API comprueban `GET /api/health` con el token config
   * `429` `LOCKED` (cinco fallos bloquean 60 segundos).
   * `422` `VALIDATION_ERROR`.
 
-**`AuthResponse`:**
+**`AuthResponse`** (cuerpo):
 
 ```json
 {
   "user": { "id": "66f1...", "name": "Mateo Quispe", "email": "mateo@example.com", "role": "client" },
   "accessToken": "<JWT>",
-  "accessTokenExpiresAtUtc": "2026-12-10T12:15:00Z",
-  "refreshToken": "<opaco>",
-  "refreshTokenExpiresAtUtc": "2027-01-09T12:00:00Z"
+  "accessTokenExpiresAtUtc": "2026-12-10T12:15:00Z"
 }
 ```
 
+**Refresh token en cookie.** `register`, `login` y `refresh` agregan `Set-Cookie: cm_refresh=<opaco>; HttpOnly; SameSite=Lax; Path=/api/auth; Expires=<vencimiento>` (`Secure` fuera de `Development`). El refresh token **no viaja en el cuerpo** de las respuestas: el JavaScript no puede leerlo, lo que protege frente a XSS. El cliente debe enviar `credentials: 'include'` y el origen debe estar en `Cors:AllowedOrigins` (la API responde `Access-Control-Allow-Credentials: true`).
+
 ### `POST /api/auth/refresh` (público, política `auth`)
 
-* **Body:** `{ "refreshToken": "<opaco>" }`
-* **Respuestas:** `200 OK` con `AuthResponse` nuevo (rota el refresh token); `401` `INVALID_REFRESH_TOKEN`; `422` `VALIDATION_ERROR`.
+* **Body:** opcional. Sin cuerpo, toma el refresh token de la cookie `cm_refresh`. Con cuerpo `{ "refreshToken": "<opaco>" }` se usa ese valor (alternativa para clientes sin cookies).
+* **Respuestas:** `200 OK` con `AuthResponse` nuevo y cookie rotada; `401` `INVALID_REFRESH_TOKEN` si falta, es inválido o venció; `422` `VALIDATION_ERROR`.
 
 ### `POST /api/auth/logout` (público, política `auth`)
 
-* **Body:** `{ "refreshToken": "<opaco>" }`
-* **Respuestas:** `204 No Content`; `422` `VALIDATION_ERROR`.
+* **Body:** opcional, igual que en `refresh`.
+* **Efecto:** revoca el refresh token (cookie o cuerpo) y envía `Set-Cookie` para borrar `cm_refresh`. Si la petición trae un access token válido (`Authorization: Bearer`), también lo revoca hasta su vencimiento. Responde igual aunque no haya token.
+* **Respuestas:** `204 No Content`; `422` `VALIDATION_ERROR` si el token enviado es inválido.
 
 ### `GET /api/auth/me` (`Bearer`)
 
@@ -212,6 +214,7 @@ Los scripts que levantan la API comprueban `GET /api/health` con el token config
   * Con sesión, el nombre y el correo salen del token; `customerName` y `customerEmail` se ignoran.
   * Sin sesión, `customerName` y `customerEmail` son obligatorios.
   * El precio se toma del catálogo al confirmar. El cliente no envía precios.
+  * Atómico: el descuento de stock, el pedido y las membresías se confirman juntos. Si cualquier paso falla, no queda stock descontado ni pedido a medias.
   * Si el pedido tiene pases mensuales o semanales de gimnasio y hay sesión, se generan membresías (ver sección 7).
 * **Respuestas:**
   * `201 Created` con `OrderResponse` y `Location`.
@@ -305,13 +308,21 @@ Todos responden `401` sin token y `403` si la cuenta no es admin.
 | `GET /api/admin/orders` | Lista con filtros `query` (texto), `status` y `type` (Combo o Simple); `page` y `pageSize` | `200` `PagedResponse<OrderResponse>`; `422` `VALIDATION_ERROR` si la paginación está fuera de rango |
 | `PATCH /api/admin/orders/{id}/status` | Cambia el estado. Body: `{ "status": "READY" }` | `200` con `OrderResponse`; `404`; `422` `VALIDATION_ERROR` / `INVALID_STATUS_TRANSITION` |
 
-* Al pasar a `CANCELLED` se repone el stock de las líneas y se cancelan las membresías del pedido. Solo gana la primera transición a `CANCELLED` si hay cancelaciones concurrentes.
+* Al pasar a `CANCELLED` se repone el stock de las líneas y se cancelan las membresías del pedido, en una sola transacción. Solo gana la primera transición a `CANCELLED` si hay cancelaciones concurrentes.
 
 ### Ventas
 
 | Método y ruta | Descripción | Respuestas |
 | --- | --- | --- |
 | `GET /api/admin/sales/summary?limitBestsellers=4` | Indicadores del backoffice | `200` `SalesSummaryResponse` |
+
+### Membresías
+
+| Método y ruta | Descripción | Respuestas |
+| --- | --- | --- |
+| `POST /api/admin/memberships/backfill?dryRun=true` | Crea membresías de pedidos anteriores a la feature. Con `dryRun=true` (default) solo informa. Idempotente: omite pedidos que ya tienen membresías, cancelados y de invitados. Cada pedido se escribe en su propia transacción. | `200` con `MembershipBackfillResult`; `401`; `403` |
+
+**`MembershipBackfillResult`:** `{ "dryRun": true, "ordersScanned": 120, "ordersWithMembershipsMissing": 4, "membershipsToCreate": 6, "membershipsCreated": 0 }`
 
 **`SalesSummaryResponse`:**
 

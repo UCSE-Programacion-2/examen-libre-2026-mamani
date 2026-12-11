@@ -14,7 +14,7 @@ globalThis.localStorage = {
 };
 
 const { setFetchForTests, request, ApiError } = await import('../../api/http-client.js');
-const { saveSession } = await import('../../api/session-store.js');
+const { saveSession, getAccessToken } = await import('../../api/session-store.js');
 const { refreshProducts, findProduct } = await import('../../api/products.js');
 const { addToCart, getCart, getCartSummary } = await import('../../api/cart.js');
 const { placeOrderFromCart } = await import('../../api/orders.js');
@@ -90,7 +90,9 @@ test('ante 401 rota el refresh token una vez, reintenta y guarda la sesión nuev
   const me = await request('GET', '/api/auth/me');
   assert.equal(me.name, 'Ana');
   assert.deepEqual(seen, ['/api/auth/me', '/api/auth/refresh', '/api/auth/me']);
-  assert.equal(JSON.parse(store.get('cm_session_v3')).accessToken, 'nuevo');
+  assert.equal(getAccessToken(), 'nuevo', 'el access token renovado queda en memoria');
+  assert.equal(store.get('cm_session_v3').includes('accessToken'), false, 'el access token no se guarda en localStorage');
+  assert.equal(store.get('cm_session_v3').includes('refreshToken'), false, 'el refresh token nunca se guarda en JS');
 });
 
 test('el catálogo se carga desde la API, usa imageUrl como image y queda en caché', async () => {

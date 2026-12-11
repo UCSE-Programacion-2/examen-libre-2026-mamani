@@ -6,6 +6,7 @@ using CurlAndMilanesa.Application.Handlers.Catalog.ListProducts;
 using CurlAndMilanesa.Application.Services.Auth;
 using CurlAndMilanesa.Application.Services.Catalog;
 using CurlAndMilanesa.Application.Services.Memberships;
+using CurlAndMilanesa.Application.Services.Memberships;
 using CurlAndMilanesa.Application.Services.Orders;
 using CurlAndMilanesa.Application.Services.Sales;
 using FluentValidation;
@@ -27,6 +28,7 @@ public static class ApiApplicationExtensions
     services.AddScoped<ProductImageService>();
     services.AddScoped<OrderPlacementService>();
     services.AddScoped<OrderQueryService>();
+    services.AddScoped<MembershipBackfillService>();
     services.AddScoped<OrderStatusService>();
     services.AddScoped<MembershipService>();
     services.AddScoped<SalesService>();

@@ -4,6 +4,7 @@ using CurlAndMilanesa.Application.Common;
 using CurlAndMilanesa.Domain.Products;
 using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Documents;
 using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Mappers;
+using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Sessions;
 using MongoDB.Bson;
 using MongoDB.Driver;
 namespace CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Repositories;
@@ -61,8 +62,8 @@ internal sealed class ProductRepository(IMongoDatabase db) : MongoRepository<Pro
   public Task<bool> DeleteAsync(int id, CancellationToken ct) => base.DeleteAsync(id, ct);
 
   /// <summary>Descuenta stock solo si alcanza, de forma atómica ante compras concurrentes.</summary>
-  public async Task<bool> TryDecrementStockAsync(int id, int quantity, CancellationToken ct) => (await Collection.UpdateOneAsync(productDocument => productDocument.Id == id && productDocument.Stock >= quantity, Builders<ProductDocument>.Update.Inc(productDocument => productDocument.Stock, -quantity).Set(productDocument => productDocument.UpdatedAtUtc, DateTime.UtcNow), cancellationToken: ct)).ModifiedCount == 1;
+  public async Task<bool> TryDecrementStockAsync(int id, int quantity, CancellationToken ct) => (await Collection.UpdateOneInSessionAsync(productDocument => productDocument.Id == id && productDocument.Stock >= quantity, Builders<ProductDocument>.Update.Inc(productDocument => productDocument.Stock, -quantity).Set(productDocument => productDocument.UpdatedAtUtc, DateTime.UtcNow), cancellationToken: ct)).ModifiedCount == 1;
 
   /// <summary>Devuelve unidades al stock de un producto.</summary>
-  public async Task RestoreStockAsync(int id, int quantity, CancellationToken ct) => await Collection.UpdateOneAsync(productDocument => productDocument.Id == id, Builders<ProductDocument>.Update.Inc(productDocument => productDocument.Stock, quantity).Set(productDocument => productDocument.UpdatedAtUtc, DateTime.UtcNow), cancellationToken: ct);
+  public async Task RestoreStockAsync(int id, int quantity, CancellationToken ct) => await Collection.UpdateOneInSessionAsync(productDocument => productDocument.Id == id, Builders<ProductDocument>.Update.Inc(productDocument => productDocument.Stock, quantity).Set(productDocument => productDocument.UpdatedAtUtc, DateTime.UtcNow), cancellationToken: ct);
 }

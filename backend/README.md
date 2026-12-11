@@ -87,4 +87,6 @@ En esta opción no hace falta `set-user-secrets.ps1`: la API toma los valores de
   - Sin flags corrige formato con `dotnet format` y vuelve a verificar.
   - Con `-CheckOnly` solo valida; sirve para CI.
 - Reglas de estilo en `backend/.editorconfig` (2 espacios, namespaces con alcance de archivo, llaves en línea propia).
-- Gaps conocidos: los pedidos no son transaccionales entre stock, pedido y membresías (requiere replica set). Los pedidos anteriores no reciben membresías retroactivamente.
+- Transacciones: el pedido (stock, orden y membresías) y la cancelación se ejecutan en una transacción de Mongo. Requiere replica set: `mongo` arranca con `--replSet rs0` y el servicio `mongo-init` lo inicializa. La cadena de conexión de la API debe incluir `replicaSet=rs0` (producción, en `.env`) o `directConnection=true` (desarrollo local).
+- Tests de integración: `TEST_MONGODB_CONNECTION_STRING` apuntando a un replica set de prueba. Ejemplo: `docker run -d -p 127.0.0.1:27027:27017 mongo:8.0 --replSet rs0 --bind_ip_all` y `rs.initiate` con `localhost:27017`; luego `TEST_MONGODB_CONNECTION_STRING=mongodb://127.0.0.1:27027/?directConnection=true`.
+- Gaps conocidos: los pedidos anteriores no reciben membresías retroactivamente.

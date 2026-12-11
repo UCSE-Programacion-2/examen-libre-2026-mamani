@@ -40,11 +40,10 @@ export async function refreshCurrentUser() {
  * @returns {Promise<void>}
  */
 export async function logoutUser() {
-  const session = getSession();
   try {
-    if (session?.refreshToken) {
-      await request('POST', '/api/auth/logout', { body: { refreshToken: session.refreshToken }, auth: false });
-    }
+    // La API revoca el refresh token de la cookie y la borra; el cliente no necesita enviarlo.
+    // Env00eda el access token (si est00e1 en memoria) para revocarlo; retried evita renovarlo solo para cerrar sesi00f3n.
+    if (getSession()) await request('POST', '/api/auth/logout', { retried: true });
   } catch {
     // Si la red falla, el token expira solo; la sesión local se borra de todos modos.
   } finally {

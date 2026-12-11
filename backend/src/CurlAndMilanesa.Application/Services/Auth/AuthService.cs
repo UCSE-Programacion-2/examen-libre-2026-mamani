@@ -10,7 +10,7 @@ namespace CurlAndMilanesa.Application.Services.Auth;
 /// <summary>Registro, ingreso, rotación de refresh tokens, cierre de sesión y consulta del usuario actual.</summary>
 public sealed class AuthService(IUserRepository users, IRefreshTokenRepository refreshTokens, IPasswordHasher passwordHasher,
                                 IAccessTokenIssuer accessTokenIssuer, IRefreshTokenFactory refreshTokenFactory, IClock clock,
-                                AuthPolicy policy)
+                                AuthPolicy policy, IRevokedAccessTokenRepository revokedAccessTokens)
 {
 
   /// <summary>Crea una cuenta de cliente y devuelve sus tokens. Falla si el correo ya existe o la clave es corta.</summary>
@@ -84,7 +84,7 @@ public sealed class AuthService(IUserRepository users, IRefreshTokenRepository r
   }
 
   /// <summary>Revoca el refresh token. Un token desconocido o ya inactivo no es error (logout idempotente).</summary>
-  public async Task LogoutAsync(string rawRefreshToken, CancellationToken ct)
+  public async Task LogoutAsync(string rawRefreshToken, string? accessTokenId, DateTimeOffset? accessTokenExpiresAtUtc, CancellationToken ct)
   {
     var token = await refreshTokens.GetByHashAsync(refreshTokenFactory.HashToken(rawRefreshToken), ct);
 
@@ -95,6 +95,12 @@ public sealed class AuthService(IUserRepository users, IRefreshTokenRepository r
       token.Revoke(now);
 
       await refreshTokens.ReplaceAsync(token, ct);
+    }
+
+    // El access token es un JWT sin estado: se revoca por jti hasta su vencimiento para que deje de valer ya.
+    if (accessTokenId is not null && accessTokenExpiresAtUtc is { } accessExpires && accessExpires > now)
+    {
+      await revokedAccessTokens.RevokeAsync(accessTokenId, accessExpires, ct);
     }
   }
 

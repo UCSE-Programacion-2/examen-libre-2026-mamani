@@ -9,12 +9,13 @@ using CurlAndMilanesa.Domain.Products;
 
 namespace CurlAndMilanesa.Application.Services.Orders;
 
-/// <summary>Confirma un pedido: valida, descuenta stock por línea de forma atómica y guarda el pedido con precios actuales.</summary>
+/// <summary>Confirma un pedido: valida, descuenta stock, guarda el pedido con precios actuales y crea sus membresías.</summary>
 /// <remarks>
-/// No hay transacción multi-documento. Si una línea no tiene stock o falla algo después de descontar, se repone lo ya descontado
-/// (compensación). Si el insert se confirma pero reporta error, la compensación podría reponer stock de un pedido que sí existe.
+/// Stock, pedido y membresías se escriben dentro de una única unidad de trabajo. Si cualquier paso falla,
+/// la transacción se revierte completa y no queda stock descontado ni pedidos o membresías a medias.
 /// </remarks>
-public sealed class OrderPlacementService(IProductRepository products, IOrderRepository orders, ISequenceGenerator sequences, IClock clock, IMembershipRepository memberships)
+public sealed class OrderPlacementService(IProductRepository products, IOrderRepository orders, ISequenceGenerator sequences, IClock clock,
+                                          IMembershipRepository memberships, IUnitOfWork unitOfWork)
 {
   /// <summary>Confirma el carrito. Lanza EmptyCartException, OutOfStockException o NotFoundException según corresponda.</summary>
   public async Task<Order> PlaceAsync(PlaceOrderInput input, CancellationToken ct)
@@ -47,26 +48,23 @@ public sealed class OrderPlacementService(IProductRepository products, IOrderRep
     PersonName.Normalize(input.CustomerName);
     EmailAddress.Normalize(input.CustomerEmail);
 
-    var decremented = new List<OrderItem>();
-    var orderPersisted = false;
-    try
+    return await unitOfWork.ExecuteAsync(async transactionCt =>
     {
       foreach (var line in lines)
       {
-        if (!await products.TryDecrementStockAsync(line.ProductId, line.Quantity, ct))
+        if (!await products.TryDecrementStockAsync(line.ProductId, line.Quantity, transactionCt))
         {
-          var current = await products.GetByIdAsync(line.ProductId, ct);
+          var current = await products.GetByIdAsync(line.ProductId, transactionCt);
           throw new OutOfStockException(line.ProductId, current?.Stock ?? 0);
         }
-        decremented.Add(line);
       }
 
-      var id = $"CM-{await sequences.NextAsync("orders", ct)}";
+      var id = $"CM-{await sequences.NextAsync("orders", transactionCt)}";
 
       var order = Order.Create(id, input.UserId, input.CustomerName ?? string.Empty,
           input.CustomerEmail ?? string.Empty, lines, clock.UtcNow);
-      await orders.InsertAsync(order, ct);
-      orderPersisted = true;
+      await orders.InsertAsync(order, transactionCt);
+
       if (order.UserId is not null)
       {
         var number = 0;
@@ -75,42 +73,11 @@ public sealed class OrderPlacementService(IProductRepository products, IOrderRep
           var ends = MembershipRules.EndsAtUtc(product.PorcionOTipo, order.CreatedAtUtc)!.Value;
           for (var i = 0; i < quantity; i++)
             await memberships.InsertAsync(new Membership($"MB-{order.Id[3..]}-{++number}", order.UserId, order.Id,
-              product.Id, product.Name, order.CreatedAtUtc, ends, MembershipStatus.Active), CancellationToken.None);
+              product.Id, product.Name, order.CreatedAtUtc, ends, MembershipStatus.Active), transactionCt);
         }
-        var current = await orders.GetByIdAsync(order.Id, CancellationToken.None);
-        if (current?.Status == OrderStatus.Cancelled)
-          await memberships.CancelByOrderAsync(order.Id, CancellationToken.None);
       }
+
       return order;
-    }
-    catch (Exception original)
-    {
-      if (!orderPersisted) await RestoreAsync(decremented, original, products);
-      throw;
-    }
-  }
-
-
-  /// <summary>Repone el stock de las líneas ya descontadas. Usa CancellationToken.None: la compensación no debe cancelarse a mitad.</summary>
-  private static async Task RestoreAsync(List<OrderItem> decremented, Exception original, IProductRepository products)
-  {
-    var restoreFailures = new List<Exception>();
-    foreach (var previous in decremented)
-    {
-      try
-      {
-        await products.RestoreStockAsync(previous.ProductId, previous.Quantity, CancellationToken.None);
-      }
-      catch (Exception failure)
-      {
-        restoreFailures.Add(failure);
-      }
-    }
-
-    if (restoreFailures.Count > 0)
-    {
-      // Se conservan los fallos de compensación sin sustituir la excepción original.
-      original.Data["StockRestoreFailures"] = new AggregateException(restoreFailures);
-    }
+    }, ct);
   }
 }

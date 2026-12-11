@@ -3,6 +3,7 @@ using CurlAndMilanesa.Application.Exceptions;
 using CurlAndMilanesa.Domain.Users;
 using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Documents;
 using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Mappers;
+using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Sessions;
 using MongoDB.Driver;
 namespace CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Repositories;
 
@@ -22,7 +23,7 @@ internal sealed class UserRepository(IMongoDatabase db) : MongoRepository<UserDo
     var normalized = email.Trim().ToLowerInvariant();
     var filter = Builders<UserDocument>.Filter.Eq(userDocument => userDocument.Email, normalized);
     var options = new FindOptions { Collation = new Collation("en", strength: CollationStrength.Secondary) };
-    var d = await Collection.Find(filter, options).FirstOrDefaultAsync(ct);
+    var d = await Collection.FindInSession(filter, options).FirstOrDefaultAsync(ct);
     return d is null ? null : UserMapper.ToDomain(d);
   }
 

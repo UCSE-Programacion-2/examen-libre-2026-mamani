@@ -7,7 +7,9 @@ public static class ApiCorsExtensions
   {
     services.AddCors(options => options.AddPolicy("configured", policy =>
         policy.WithOrigins(configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
-            .AllowAnyHeader().AllowAnyMethod()));
+            .AllowAnyHeader().AllowAnyMethod()
+            // Necesario para que el navegador envíe la cookie del refresh token (orígenes explícitos, nunca comodín).
+            .AllowCredentials()));
     return services;
   }
 }

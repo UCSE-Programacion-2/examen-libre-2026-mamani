@@ -33,6 +33,11 @@ internal sealed class MongoStartupInitializer(IMongoDatabase db, IConfiguration 
                                                                                                           new CreateIndexOptions { ExpireAfter = TimeSpan.Zero })], cancellationToken);
 
 
+    // TTL: MongoDB borra cada access token revocado al vencer, así la lista no crece sin límite.
+    await db.GetCollection<RevokedAccessTokenDocument>("revoked_access_tokens").Indexes.CreateOneAsync(
+        new CreateIndexModel<RevokedAccessTokenDocument>(Builders<RevokedAccessTokenDocument>.IndexKeys.Ascending(revokedAccessTokenDocument => revokedAccessTokenDocument.ExpiresAtUtc),
+            new CreateIndexOptions { ExpireAfter = TimeSpan.Zero }), cancellationToken: cancellationToken);
+
     await orders.Indexes.CreateManyAsync([new(Builders<OrderDocument>.IndexKeys.Descending(OrderDocument => OrderDocument.CreatedAtUtc)), new(Builders<OrderDocument>
                                                                                 .IndexKeys.Ascending(OrderDocument => OrderDocument.Status)), new(Builders<OrderDocument>
                                                                                 .IndexKeys.Ascending(OrderDocument => OrderDocument.Email)), new(Builders<OrderDocument>

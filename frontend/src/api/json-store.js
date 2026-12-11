@@ -9,7 +9,7 @@
 /** Claves de localStorage. El sufijo indica la versión del formato guardado. */
 export const KEYS = {
   CART: 'cm_cart_v2', // líneas del carrito: [{ productId, qty }]
-  SESSION: 'cm_session_v3', // { accessToken, refreshToken, accessTokenExpiresAtUtc, refreshTokenExpiresAtUtc, user }
+  SESSION: 'cm_session_v3', // { user } (los tokens no se guardan aquí: refresh en cookie HttpOnly, access en memoria)
 };
 
 /**

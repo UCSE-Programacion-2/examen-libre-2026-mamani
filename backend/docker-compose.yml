@@ -1,10 +1,23 @@
 # Configuración base orientada a producción: MongoDB privado y API como único punto de entrada.
 # Los secretos llegan desde el archivo de entorno (ver .env.example); nunca se versionan valores reales.
+#
+# MongoDB corre como replica set de un nodo ("rs0"). Para qué: los pedidos confirman stock, pedido y membresías
+# en una sola transacción, y MongoDB solo permite transacciones sobre un replica set. Un nodo basta; no hay réplicas.
+# Cambios respecto de la versión anterior:
+#   - mongo: --replSet rs0 (activa el modo replica set) y --bind_ip_all (acepta conexiones desde la red interna de Docker).
+#   - mongo-init: servicio de un solo uso que ejecuta rs.initiate. Es idempotente: si rs0 ya existe, no hace nada.
+#   - api: espera a que mongo-init termine con éxito antes de arrancar.
+# Impacto en .env: MONGODB_CONNECTION_STRING debe incluir replicaSet=rs0 (ver .env.example).
+# Los datos existentes en el volumen mongo-data se conservan.
 name: curl-milanesa
 
 services:
   mongo:
     image: mongo:8.0
+    # Replica set de un nodo: las transacciones (pedidos, stock y membresías) lo requieren.
+    # --replSet rs0: modo replica set, requerido por las transacciones de pedidos.
+    # --bind_ip_all: escucha en todas las interfaces del contenedor; el acceso externo sigue cerrado (sin "ports").
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     restart: ${RESTART_POLICY:-unless-stopped}
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?Definir MONGO_ROOT_USERNAME en el archivo de entorno}
@@ -21,6 +34,24 @@ services:
       retries: 10
       start_period: 20s
 
+  # Inicializa el replica set "rs0" con un miembro (mongo:27017). Corre una vez por arranque y termina.
+  # Si rs.status() responde, el replica set ya existe y el comando no cambia nada.
+  mongo-init:
+    image: mongo:8.0
+    restart: "no"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    command:
+      - mongosh
+      - --host
+      - mongo:27017
+      - --quiet
+      - --eval
+      - "try { rs.status(); } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }); }"
+    networks:
+      - data
+
   api:
     build:
       context: .
@@ -28,8 +59,8 @@ services:
     image: curl-milanesa-api:latest
     restart: ${RESTART_POLICY:-unless-stopped}
     depends_on:
-      mongo:
-        condition: service_healthy
+      mongo-init:
+        condition: service_completed_successfully
     environment:
       MongoDb__ConnectionString: ${MONGODB_CONNECTION_STRING:?Definir MONGODB_CONNECTION_STRING en el archivo de entorno}
       MongoDb__DatabaseName: ${MONGODB_DATABASE_NAME:-curl_milanesa}

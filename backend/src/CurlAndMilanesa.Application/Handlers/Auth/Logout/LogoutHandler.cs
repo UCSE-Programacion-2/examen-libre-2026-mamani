@@ -9,7 +9,7 @@ public sealed class LogoutHandler(AuthService auth) : IRequestHandler<LogoutComm
   /// <summary>Procesa la solicitud delegando en el servicio.</summary>
   public async Task<Unit> Handle(LogoutCommand request, CancellationToken ct)
   {
-    await auth.LogoutAsync(request.RawRefreshToken, ct);
+    await auth.LogoutAsync(request.RawRefreshToken, request.AccessTokenId, request.AccessTokenExpiresAtUtc, ct);
     return Unit.Value;
   }
 }
