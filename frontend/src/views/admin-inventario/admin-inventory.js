@@ -45,6 +45,72 @@ function initInventoryPage() {
   /** Formulario de alta/edición. */
   const form = document.getElementById('inventory-form');
 
+  /* ── Imagen del producto: vista previa y validación ─────────────────── */
+  const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+  const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+  const imageInput = document.getElementById('inv-image-file');
+  const imageBox = document.getElementById('inv-image-box');
+  const imagePreview = document.getElementById('inv-image-preview');
+  const imageName = document.getElementById('inv-image-name');
+  const imageClear = document.getElementById('inv-image-clear');
+  const imageError = document.getElementById('inv-image-error');
+  /** URL temporal de la vista previa; se libera al cambiar o quitar la imagen. */
+  let previewUrl = null;
+
+  /**
+   * Devuelve el motivo por el que el archivo no sirve, o null si es válido.
+   * @param {File|undefined} file - Archivo elegido.
+   * @returns {string|null}
+   */
+  function imageProblem(file) {
+    if (!file) return null;
+    if (!IMAGE_TYPES.includes(file.type)) return 'Formato no permitido. Usá JPG, PNG o WEBP.';
+    if (file.size > IMAGE_MAX_BYTES) return 'La imagen supera los 2 MB permitidos.';
+    return null;
+  }
+
+  /** Muestra u oculta el error debajo del campo y marca el recuadro. */
+  function showImageProblem(message) {
+    imageError.textContent = message || '';
+    imageError.hidden = !message;
+    imageBox.classList.toggle('image-upload--invalid', Boolean(message));
+  }
+
+  /** Pinta la vista previa del archivo elegido, o deja el estado vacío si es null. */
+  function setImagePreview(file) {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = file ? URL.createObjectURL(file) : null;
+    imagePreview.hidden = !file;
+    imagePreview.src = previewUrl || '';
+    imageName.textContent = file ? `${file.name} · ${(file.size / 1024).toFixed(0)} KB` : 'Ningún archivo seleccionado';
+    imageClear.hidden = !file;
+    imageBox.classList.toggle('image-upload--filled', Boolean(file));
+  }
+
+  imageInput.addEventListener('change', () => {
+    const file = imageInput.files[0];
+    const problem = imageProblem(file);
+    showImageProblem(problem);
+    if (problem) {
+      imageInput.value = ''; // descarta el archivo inválido
+      setImagePreview(null);
+      return;
+    }
+    setImagePreview(file);
+  });
+
+  imageClear.addEventListener('click', () => {
+    imageInput.value = '';
+    showImageProblem(null);
+    setImagePreview(null);
+  });
+
+  // form.reset() limpia el campo de archivo: también limpiamos la vista previa y el error.
+  form.addEventListener('reset', () => {
+    showImageProblem(null);
+    setImagePreview(null);
+  });
+
   /* ── Dibujado de la lista ───────────────────────────────────────────── */
 
   /**
@@ -254,8 +320,15 @@ function initInventoryPage() {
 
     const error = validateProduct(payload);
     if (error) {
-      showToast(error);
+      showToast(error, { variant: 'error' });
       return; // no guardamos nada si hay un error
+    }
+
+    const fileProblem = imageProblem(imageInput.files[0]);
+    if (fileProblem) {
+      showImageProblem(fileProblem);
+      showToast(fileProblem, { variant: 'error' });
+      return; // la imagen inválida bloquea el guardado
     }
 
     const button = form.querySelector('[type="submit"]');
@@ -269,7 +342,7 @@ function initInventoryPage() {
       const saved = idVal ? await updateProduct(Number(idVal), payload) : await createProduct(payload);
       const file = document.getElementById('inv-image-file')?.files?.[0];
       if (file) await uploadProductImage(saved.id, file);
-      showToast(idVal ? 'Producto actualizado.' : 'Producto creado.');
+      showToast(idVal ? 'Producto actualizado.' : 'Producto creado.', { variant: 'success' });
       await refreshAdminProducts();
       form.reset(); // limpia los campos
       document.getElementById('inv-id').value = ''; // y deja la página en modo alta

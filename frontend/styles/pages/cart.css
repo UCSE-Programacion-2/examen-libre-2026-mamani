@@ -39,6 +39,16 @@
   margin-inline: auto;
 }
 
+/* Con carrito vacío la grilla pasa a una columna: la tarjeta queda centrada en el ancho disponible. */
+.cart-layout:has(#cart-items-list .empty-state) {
+  grid-template-columns: 1fr;
+  justify-items: center;
+}
+
+.cart-layout:has(#cart-items-list .empty-state) #cart-items-list {
+  justify-content: center;
+}
+
 .cart-item {
   display: flex;
   flex-direction: column;

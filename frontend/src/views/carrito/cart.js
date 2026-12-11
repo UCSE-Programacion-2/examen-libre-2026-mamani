@@ -164,7 +164,7 @@ listEl.addEventListener('click', (e) => {
     if (line) setCartQty(id, line.qty - 1); // qty 0 → setCartQty elimina la línea
   } else if (remBtn) {
     removeFromCart(Number(remBtn.dataset.rem));
-    showToast('Producto eliminado.');
+    showToast('Producto eliminado.', { variant: 'success' });
   } else {
     return; // clic en otro lado de la lista: no hacemos nada
   }

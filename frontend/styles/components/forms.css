@@ -61,6 +61,70 @@
   display: none;
 }
 
+/* Carga de imagen: recuadro con vista previa, nombre del archivo y estado de error. */
+.image-upload {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.image-upload:hover {
+  border-color: var(--color-accent);
+}
+
+.image-upload--filled {
+  border-style: solid;
+}
+
+.image-upload--invalid {
+  border-color: var(--color-error);
+  background-color: var(--color-error-bg);
+}
+
+.image-upload__preview {
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  align-self: center;
+  background-color: var(--color-bg-alt);
+}
+
+.image-upload__preview[hidden] {
+  display: none;
+}
+
+.image-upload__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.image-upload__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.image-upload__body label.button {
+  cursor: pointer;
+}
+
+.image-upload__body input:focus-visible + .image-upload__name {
+  outline: none;
+}
+
 .form-field__error-icon {
   display: inline-flex;
   align-items: center;
