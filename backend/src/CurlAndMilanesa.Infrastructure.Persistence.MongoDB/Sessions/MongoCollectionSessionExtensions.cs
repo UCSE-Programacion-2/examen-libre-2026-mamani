@@ -41,11 +41,11 @@ internal static class MongoCollectionSessionExtensions
       ? collection.CountDocumentsAsync(session, filter, cancellationToken: cancellationToken)
       : collection.CountDocumentsAsync(filter, cancellationToken: cancellationToken);
 
-  public static Task<TDocument?> FindOneAndUpdateInSessionAsync<TDocument>(this IMongoCollection<TDocument> collection, Expression<Func<TDocument, bool>> filter,
+  public static async Task<TDocument?> FindOneAndUpdateInSessionAsync<TDocument>(this IMongoCollection<TDocument> collection, Expression<Func<TDocument, bool>> filter,
     UpdateDefinition<TDocument> update, FindOneAndUpdateOptions<TDocument> options, CancellationToken cancellationToken) =>
     MongoSessionContext.Current is { } session
-      ? collection.FindOneAndUpdateAsync(session, filter, update, options, cancellationToken)
-      : collection.FindOneAndUpdateAsync(filter, update, options, cancellationToken);
+      ? await collection.FindOneAndUpdateAsync(session, filter, update, options, cancellationToken)
+      : await collection.FindOneAndUpdateAsync(filter, update, options, cancellationToken);
 
   public static IFindFluent<TDocument, TDocument> FindInSession<TDocument>(this IMongoCollection<TDocument> collection, FilterDefinition<TDocument> filter) =>
     MongoSessionContext.Current is { } session ? collection.Find(session, filter) : collection.Find(filter);

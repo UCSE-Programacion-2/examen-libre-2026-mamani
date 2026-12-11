@@ -1,4 +1,4 @@
-# levantar-todo.ps1: levanta en Docker MongoDB, Azurite, la API y el frontend (nginx).
+﻿# levantar-todo.ps1: levanta en Docker MongoDB, Azurite, la API y el frontend (nginx).
 # La parte del backend la hace backend\scripts\start-dev-docker.ps1; este script agrega el frontend
 # y deja MONGODB_CONNECTION_STRING en backend\.env apuntando a "mongo" (la red interna de Docker).
 #
@@ -114,7 +114,7 @@ while ((Get-Date) -lt $deadline) {
 if (-not $webOk) { throw "El frontend no respondió en http://localhost:$WebPort/ (revisá: docker compose logs web)." }
 if ($backendError) { throw "Frontend arriba, pero el backend falló: $backendError. Revisá: docker compose -f docker-compose.yml -f docker-compose.dev.yml logs --tail 20 api" }
 
-$base = "http://localhost:$WebPort"
+$base = "http://127.0.0.1:$WebPort"
 Write-Host ''
 Write-Host 'Todo levantado. URLs para validar:'
 Write-Host "  Tienda:       $base/"

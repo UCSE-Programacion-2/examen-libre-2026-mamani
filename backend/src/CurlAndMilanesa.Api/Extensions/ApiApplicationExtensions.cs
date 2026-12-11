@@ -1,11 +1,11 @@
 using AutoMapper;
+using Microsoft.Extensions.Logging.Abstractions;
 using CurlAndMilanesa.Api.Mapping;
 using CurlAndMilanesa.Api.Seeding;
 using CurlAndMilanesa.Api.Validation;
 using CurlAndMilanesa.Application.Handlers.Catalog.ListProducts;
 using CurlAndMilanesa.Application.Services.Auth;
 using CurlAndMilanesa.Application.Services.Catalog;
-using CurlAndMilanesa.Application.Services.Memberships;
 using CurlAndMilanesa.Application.Services.Memberships;
 using CurlAndMilanesa.Application.Services.Orders;
 using CurlAndMilanesa.Application.Services.Sales;
@@ -19,7 +19,7 @@ public static class ApiApplicationExtensions
   public static IServiceCollection AddApiApplication(this IServiceCollection services)
   {
     services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblies(typeof(ListProductsQuery).Assembly));
-    services.AddSingleton<IMapper>(new MapperConfiguration(cfg => cfg.AddMaps(typeof(ProductProfile).Assembly)).CreateMapper());
+    services.AddSingleton<IMapper>(new MapperConfiguration(cfg => cfg.AddMaps(typeof(ProductProfile).Assembly), NullLoggerFactory.Instance).CreateMapper());
     services.AddSingleton<ProductResponseMapper>();
     services.AddHostedService<CatalogImageSeeder>();
     services.AddScoped<AuthService>();

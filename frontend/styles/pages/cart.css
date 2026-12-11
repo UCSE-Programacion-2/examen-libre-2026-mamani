@@ -121,6 +121,11 @@
   font-weight: var(--font-semibold);
 }
 
+/* display:flex de la regla base pisaba el atributo hidden: la fila de descuento se veia sin combo. */
+.cart-summary__row[hidden] {
+  display: none;
+}
+
 .cart-summary__total {
   display: flex;
   justify-content: space-between;

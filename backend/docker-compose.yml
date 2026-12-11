@@ -17,7 +17,12 @@ services:
     # Replica set de un nodo: las transacciones (pedidos, stock y membresías) lo requieren.
     # --replSet rs0: modo replica set, requerido por las transacciones de pedidos.
     # --bind_ip_all: escucha en todas las interfaces del contenedor; el acceso externo sigue cerrado (sin "ports").
-    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    # Con auth activa (MONGO_INITDB_ROOT_*) mongod exige --keyFile para replica set. El keyfile se genera
+    # al arrancar (no se commitea ningún secreto) y se entrega a mongodb (uid 999) con permisos 400.
+    command:
+      - sh
+      - -c
+      - head -c 756 /dev/urandom | base64 > /tmp/mongo-keyfile && chmod 400 /tmp/mongo-keyfile && chown 999:999 /tmp/mongo-keyfile && exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /tmp/mongo-keyfile
     restart: ${RESTART_POLICY:-unless-stopped}
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?Definir MONGO_ROOT_USERNAME en el archivo de entorno}
@@ -42,13 +47,16 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+    # Con auth activa, rs.status() y rs.initiate() exigen credenciales root (conexión desde otro contenedor, sin excepción de localhost).
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?Definir MONGO_ROOT_USERNAME en el archivo de entorno}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Definir MONGO_ROOT_PASSWORD en el archivo de entorno}
     command:
-      - mongosh
-      - --host
-      - mongo:27017
-      - --quiet
-      - --eval
-      - "try { rs.status(); } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }); }"
+      - sh
+      - -c
+      - >-
+        mongosh --host mongo:27017 --quiet -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin
+        --eval "try { rs.status(); } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }); }"
     networks:
       - data
 
