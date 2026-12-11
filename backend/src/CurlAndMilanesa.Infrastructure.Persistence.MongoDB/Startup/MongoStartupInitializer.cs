@@ -1,4 +1,5 @@
 using CurlAndMilanesa.Application.Abstractions;
+using CurlAndMilanesa.Domain.Common;
 using CurlAndMilanesa.Domain.Users;
 using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Documents;
 using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Mappers;
@@ -19,9 +20,10 @@ internal sealed class MongoStartupInitializer(IMongoDatabase db, IConfiguration 
     var usersCollection = db.GetCollection<UserDocument>("users");
     var tokens = db.GetCollection<RefreshTokenDocument>("refresh_tokens");
     var orders = db.GetCollection<OrderDocument>("orders");
+    var memberships = db.GetCollection<MembershipDocument>("memberships");
     var products = db.GetCollection<ProductDocument>("products")
   ;
-    await usersCollection.Indexes.CreateOneAsync(new CreateIndexModel<UserDocument>(Builders<UserDocument>.IndexKeys.Ascending(x => x.Email), new CreateIndexOptions { Unique = true }), cancellationToken: cancellationToken);
+    await usersCollection.Indexes.CreateOneAsync(new CreateIndexModel<UserDocument>(Builders<UserDocument>.IndexKeys.Ascending(userDocument => userDocument.Email), new CreateIndexOptions { Unique = true }), cancellationToken: cancellationToken);
 
     // El índice TTL elimina tokens vencidos sin una tarea de limpieza propia.
 
@@ -31,20 +33,28 @@ internal sealed class MongoStartupInitializer(IMongoDatabase db, IConfiguration 
                                                                                                           new CreateIndexOptions { ExpireAfter = TimeSpan.Zero })], cancellationToken);
 
 
+    // TTL: MongoDB borra cada access token revocado al vencer, así la lista no crece sin límite.
+    await db.GetCollection<RevokedAccessTokenDocument>("revoked_access_tokens").Indexes.CreateOneAsync(
+        new CreateIndexModel<RevokedAccessTokenDocument>(Builders<RevokedAccessTokenDocument>.IndexKeys.Ascending(revokedAccessTokenDocument => revokedAccessTokenDocument.ExpiresAtUtc),
+            new CreateIndexOptions { ExpireAfter = TimeSpan.Zero }), cancellationToken: cancellationToken);
+
     await orders.Indexes.CreateManyAsync([new(Builders<OrderDocument>.IndexKeys.Descending(OrderDocument => OrderDocument.CreatedAtUtc)), new(Builders<OrderDocument>
                                                                                 .IndexKeys.Ascending(OrderDocument => OrderDocument.Status)), new(Builders<OrderDocument>
                                                                                 .IndexKeys.Ascending(OrderDocument => OrderDocument.Email)), new(Builders<OrderDocument>
                                                                                 .IndexKeys.Ascending(OrderDocument => OrderDocument.UserId))], cancellationToken);
+
+    await memberships.Indexes.CreateManyAsync([new(Builders<MembershipDocument>.IndexKeys.Ascending(membershipDocument => membershipDocument.UserId)),
+      new(Builders<MembershipDocument>.IndexKeys.Ascending(membershipDocument => membershipDocument.Status))], cancellationToken);
 
     await products.Indexes.CreateManyAsync([new(Builders<ProductDocument>.IndexKeys.Ascending(ProductDocument => ProductDocument.Rubro)), new(Builders<ProductDocument>
                                                                          .IndexKeys.Ascending(ProductDocument => ProductDocument.Category))], cancellationToken);
 
     var counters = db.GetCollection<CounterDocument>("counters");
 
-    // El primer pedido usa 2049; el contador conserva su valor si ya existe.
-    foreach (var (name, value) in new[] { ("products", 12L), ("orders", 2048L) })
+    // El primer pedido usa 1; el contador conserva su valor si ya existe.
+    foreach (var (name, value) in new[] { ("products", 12L), ("orders", 0L) })
 
-      await counters.UpdateOneAsync(x => x.Id == name, Builders<CounterDocument>.Update.SetOnInsert(x => x.Value, value), new UpdateOptions { IsUpsert = true }, cancellationToken);
+      await counters.UpdateOneAsync(counterDocument => counterDocument.Id == name, Builders<CounterDocument>.Update.SetOnInsert(counterDocument => counterDocument.Value, value), new UpdateOptions { IsUpsert = true }, cancellationToken);
 
     var email = configuration["Bootstrap:AdminEmail"];
 
@@ -55,7 +65,7 @@ internal sealed class MongoStartupInitializer(IMongoDatabase db, IConfiguration 
 
     else if (!await usersCollection.Find(userDocument => userDocument.Role == UserRole.Admin).AnyAsync(cancellationToken))
     {
-      await users.InsertAsync(User.Create(Guid.NewGuid().ToString(), "Administrador", email, hasher.Hash(password), UserRole.Admin), cancellationToken);
+      await users.InsertAsync(User.Create(Guid.NewGuid().ToString(), "Administrador", EmailAddress.Normalize(email), hasher.Hash(password), UserRole.Admin), cancellationToken);
 
       logger.LogInformation("Initial administrator created.");
     }

@@ -71,6 +71,16 @@ export async function placeOrderFromCart(user) {
 }
 
 /**
+ * Pedido por id (GET /api/orders/{id}). La API solo lo devuelve si es del usuario (o si es admin).
+ * Lanza ApiError NOT_FOUND si no existe o no corresponde.
+ * @param {string} orderId - Ej.: "CM-2049".
+ * @returns {Promise<Object>} Pedido en formato de interfaz.
+ */
+export async function getOrder(orderId) {
+  return toUi(await request('GET', `/api/orders/${encodeURIComponent(orderId)}`));
+}
+
+/**
  * Pedidos del usuario autenticado, del más nuevo al más viejo (primera página de hasta 100).
  * @returns {Promise<Object[]>}
  */

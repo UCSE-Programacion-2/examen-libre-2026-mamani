@@ -224,8 +224,9 @@ function wireQuantityControls(p, agotado) {
     updateCartBadge();
     showToast(
       added
-        ? `Agregaste ${qty}× "${p.name}" al carrito.`
+        ? `✔ Agregaste ${qty}× "${p.name}" al carrito`
         : 'Ya tenés en el carrito todo el stock disponible.',
+      { variant: added ? 'success' : 'error' },
     );
   });
 

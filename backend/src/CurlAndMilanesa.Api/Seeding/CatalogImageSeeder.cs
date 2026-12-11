@@ -1,5 +1,5 @@
-using CurlAndMilanesa.Application.Services.Catalog;
 using CurlAndMilanesa.Application.Contracts;
+using CurlAndMilanesa.Application.Services.Catalog;
 
 namespace CurlAndMilanesa.Api.Seeding;
 
@@ -40,7 +40,7 @@ public sealed class CatalogImageSeeder(IServiceScopeFactory scopes, IConfigurati
 
     var page = await catalog.ListAsync(new ProductFilter(PageSize: 100), cancellationToken);
 
-    foreach (var product in page.Items.Where(p => string.IsNullOrEmpty(p.Image)))
+    foreach (var product in page.Items.Where(catalogProduct => string.IsNullOrEmpty(catalogProduct.Image)))
     {
 
       if (!CatalogImageFiles.FileByProductId.TryGetValue(product.Id, out var fileName))

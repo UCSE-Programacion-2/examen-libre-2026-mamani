@@ -1,10 +1,11 @@
 using AutoMapper;
-using MediatR;
+using CurlAndMilanesa.Api.Contracts;
+using CurlAndMilanesa.Api.Validation;
+using CurlAndMilanesa.Application.Contracts;
 using CurlAndMilanesa.Application.Handlers.Orders.ListOrders;
 using CurlAndMilanesa.Application.Handlers.Orders.UpdateOrderStatus;
-using CurlAndMilanesa.Api.Contracts;
 using FluentValidation;
-using CurlAndMilanesa.Application.Contracts;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,7 +15,8 @@ namespace CurlAndMilanesa.Api.Controllers.Admin;
 [ApiController]
 [Route("api/admin/orders")]
 [Authorize(Policy = "AdminOnly")]
-public sealed class AdminOrdersController(IMediator mediator, IMapper mapper, IValidator<UpdateOrderStatusRequest> validator) : ControllerBase
+public sealed class AdminOrdersController(IMediator mediator, IMapper mapper, IValidator<UpdateOrderStatusRequest> validator,
+                                         IValidator<PageQuery> pageValidator) : ControllerBase
 {
 
   /// <summary>Lista los pedidos del backoffice con filtros por texto, estado y tipo (Combo o Simple).</summary>
@@ -33,9 +35,12 @@ public sealed class AdminOrdersController(IMediator mediator, IMapper mapper, IV
   [ProducesResponseType(StatusCodes.Status403Forbidden)]
   public async Task<PagedResponse<OrderResponse>> List([FromQuery] string? query, [FromQuery] string? status,
                                                        [FromQuery] string? type, [FromQuery] int page = 1,
-                                                       [FromQuery] int pageSize = 50, CancellationToken ct = default) =>
-      (await mediator.Send(new ListOrdersQuery(new OrderFilter(query, status, type), page, pageSize), ct))
-                      .Map(o => mapper.Map<OrderResponse>(o));
+                                                       [FromQuery] int pageSize = 50, CancellationToken ct = default)
+  {
+    await pageValidator.ValidateAndThrowAsync(new PageQuery(page, pageSize), ct);
+    return (await mediator.Send(new ListOrdersQuery(new OrderFilter(query, status, type), page, pageSize), ct))
+        .Map(order => mapper.Map<OrderResponse>(order));
+  }
 
 
   /// <summary>Actualiza el estado de un pedido.</summary>

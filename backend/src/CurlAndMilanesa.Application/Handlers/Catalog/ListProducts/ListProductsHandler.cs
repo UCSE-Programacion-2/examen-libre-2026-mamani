@@ -1,6 +1,6 @@
+using CurlAndMilanesa.Application.Common;
 using CurlAndMilanesa.Application.Services.Catalog;
 using CurlAndMilanesa.Domain.Products;
-using CurlAndMilanesa.Application.Common;
 using MediatR;
 
 namespace CurlAndMilanesa.Application.Handlers.Catalog.ListProducts;

@@ -1,5 +1,6 @@
 using CurlAndMilanesa.Application.Common;
 using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Documents;
+using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Sessions;
 using MongoDB.Driver;
 namespace CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Repositories;
 
@@ -9,10 +10,10 @@ internal abstract class MongoRepository<TDocument>(IMongoCollection<TDocument> c
   protected IMongoCollection<TDocument> Collection { get; } = collection;
 
   protected Task<TDocument> GetByIdAsync<TId>(TId id, CancellationToken ct) =>
-  Collection.Find(Builders<TDocument>.Filter.Eq("_id", id)).FirstOrDefaultAsync(ct);
+  Collection.FindInSession(Builders<TDocument>.Filter.Eq("_id", id)).FirstOrDefaultAsync(ct);
 
   protected Task InsertAsync(TDocument document, CancellationToken ct) =>
-  Collection.InsertOneAsync(document, cancellationToken: ct);
+  Collection.InsertOneInSessionAsync(document, cancellationToken: ct);
 
   protected async Task ReplaceAsync<TId>(TId id, TDocument document, CancellationToken ct)
   {
@@ -21,16 +22,16 @@ internal abstract class MongoRepository<TDocument>(IMongoCollection<TDocument> c
 
     document.UpdatedAtUtc = DateTime.UtcNow;
 
-    await Collection.ReplaceOneAsync(Builders<TDocument>.Filter.Eq("_id", id), document, cancellationToken: ct);
+    await Collection.ReplaceOneInSessionAsync(Builders<TDocument>.Filter.Eq("_id", id), document, cancellationToken: ct);
   }
 
   protected async Task<bool> DeleteAsync<TId>(TId id, CancellationToken ct) =>
-  (await Collection.DeleteOneAsync(Builders<TDocument>.Filter.Eq("_id", id), ct)).DeletedCount == 1;
+  (await Collection.DeleteOneInSessionAsync(Builders<TDocument>.Filter.Eq("_id", id), ct)).DeletedCount == 1;
   protected async Task<PagedResult<TDocument>> FindPagedAsync(FilterDefinition<TDocument> filter, SortDefinition<TDocument> sort, int page, int pageSize, CancellationToken ct)
   {
-    var count = await Collection.CountDocumentsAsync(filter, cancellationToken: ct);
+    var count = await Collection.CountDocumentsInSessionAsync(filter, cancellationToken: ct);
 
-    var items = await Collection.Find(filter).Sort(sort).Skip(checked((page - 1) * pageSize)).Limit(pageSize).ToListAsync(ct);
+    var items = await Collection.FindInSession(filter).Sort(sort).Skip(checked((page - 1) * pageSize)).Limit(pageSize).ToListAsync(ct);
 
     return new(items, page, pageSize, count);
   }

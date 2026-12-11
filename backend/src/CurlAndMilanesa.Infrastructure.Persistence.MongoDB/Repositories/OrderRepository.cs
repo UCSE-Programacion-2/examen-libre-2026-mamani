@@ -4,6 +4,7 @@ using CurlAndMilanesa.Application.Common;
 using CurlAndMilanesa.Domain.Orders;
 using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Documents;
 using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Mappers;
+using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Sessions;
 using MongoDB.Bson;
 using MongoDB.Driver;
 namespace CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Repositories;
@@ -27,7 +28,7 @@ internal sealed class OrderRepository(IMongoDatabase db) : MongoRepository<Order
     if (!string.IsNullOrWhiteSpace(orderQuery.Text))
     {
       var regex = new BsonRegularExpression(Regex.Escape(orderQuery.Text.Trim()), "i");
-      filter &= filterOrderDocument.Or(filterOrderDocument.Regex(x => x.CustomerName, regex),
+      filter &= filterOrderDocument.Or(filterOrderDocument.Regex(orderDocument => orderDocument.CustomerName, regex),
         filterOrderDocument.Regex(orderDocument => orderDocument.Id, regex));
     }
 
@@ -54,14 +55,14 @@ internal sealed class OrderRepository(IMongoDatabase db) : MongoRepository<Order
 
   /// <summary>Cancela condicionalmente para que solo una operación pueda devolver el stock.</summary>
   public async Task<bool> TryTransitionToCancelledAsync(string id, CancellationToken ct) =>
-                                                       (await Collection.UpdateOneAsync(orderDocument => orderDocument.Id == id &&
+                                                       (await Collection.UpdateOneInSessionAsync(orderDocument => orderDocument.Id == id &&
                                                         orderDocument.Status != OrderStatus.Cancelled,
                                                         Builders<OrderDocument>.Update.Set(orderDocument => orderDocument.Status, OrderStatus.Cancelled)
                                                         .Set(orderDocument => orderDocument.UpdatedAtUtc, DateTime.UtcNow), cancellationToken: ct)).ModifiedCount == 1;
 
   /// <summary>Cambia el estado solo si coincide con el esperado, evitando conflictos concurrentes.</summary>
   public async Task<bool> TryChangeStatusAsync(string id, OrderStatus expectedStatus, OrderStatus newStatus, CancellationToken ct) =>
-                                              (await Collection.UpdateOneAsync(orderDocument => orderDocument.Id == id &&
+                                              (await Collection.UpdateOneInSessionAsync(orderDocument => orderDocument.Id == id &&
                                               orderDocument.Status == expectedStatus, Builders<OrderDocument>
                                               .Update.Set(orderDocument => orderDocument.Status, newStatus)
                                                      .Set(orderDocument => orderDocument.UpdatedAtUtc, DateTime.UtcNow), cancellationToken: ct))

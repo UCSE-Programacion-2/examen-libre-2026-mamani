@@ -46,6 +46,18 @@
   gap: var(--space-5);
 }
 
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-5);
+}
+
+.pagination[hidden] {
+  display: none;
+}
+
 .catalog-empty-state {
   grid-column: 1 / -1;
 }

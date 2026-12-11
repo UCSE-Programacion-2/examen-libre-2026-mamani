@@ -6,10 +6,13 @@
  *   2. Dibujar el historial de pedidos con su estado y su total.
  *   3. "Repetir pedido": vuelve a poner esos productos en el carrito.
  *   4. "Cerrar sesión": borra la sesión y vuelve al login.
+ * Sin sesión redirige al login: esta página ya no muestra un perfil de demo para invitados.
  */
 
-import { getUser, logoutUser } from '../../api/session.js';
-import { getOrders } from '../../api/orders.js';
+import { getUser, logoutUser, refreshCurrentUser } from '../../api/session.js';
+import { requireSession } from '../../api/access.js';
+import { getOrders, getOrder } from '../../api/orders.js';
+import { getActiveMembership } from '../../api/memberships.js';
 import { statusBadge } from '../../components/badge.js';
 import { addToCart } from '../../api/cart.js';
 import { refreshProducts } from '../../api/products.js';
@@ -23,15 +26,14 @@ initLayout({ activePage: 'mi-cuenta', isSubpage: true });
 
 /* ── Datos del usuario ───────────────────────────────────────────────── */
 
-/** Usuario actual. Si nadie inició sesión, el guest tiene name/email vacíos. */
-const user = getUser();
 /**
- * Nombre a mostrar. Un visitante sin sesión ve un nombre de demostración.
- * (Dato de muestra: no es un usuario real.)
+ * Datos a mostrar. Solo se llama con sesión activa (requireSession).
+ * @param {{name:string, email:string}} u - Usuario de session.js.
+ * @returns {{name:string, email:string}}
  */
-const displayName = user.isAuthenticated ? user.name : 'Mateo Quispe';
-/** Email a mostrar, con la misma lógica que el nombre. */
-const displayEmail = user.isAuthenticated ? user.email : 'mateo.quispe@jujuy.com';
+function profileFrom(u) {
+  return { name: u.name, email: u.email };
+}
 
 /**
  * Inicial(es) del nombre para el avatar. "Lucía Aramayo" → "LA".
@@ -50,9 +52,15 @@ function initialsOf(name) {
 
 /* ── Pintado de datos de perfil ──────────────────────────────────────── */
 
-document.getElementById('account-name').textContent = displayName; // textContent: sin riesgo de HTML
-document.getElementById('account-email').textContent = displayEmail;
-document.getElementById('account-avatar').textContent = initialsOf(displayName);
+/**
+ * Pinta nombre, email e inicial. textContent: sin riesgo de HTML.
+ * @param {{name:string, email:string}} profile
+ */
+function paintProfile({ name, email }) {
+  document.getElementById('account-name').textContent = name;
+  document.getElementById('account-email').textContent = email;
+  document.getElementById('account-avatar').textContent = initialsOf(name);
+}
 
 /* ── Historial de pedidos ────────────────────────────────────────────── */
 
@@ -120,6 +128,26 @@ function renderOrders() {
 
 /** Carga el catálogo (para "Repetir pedido") y el historial desde la API. */
 async function init() {
+  // Primero los datos locales (sin esperar red); después, los de GET /api/auth/me.
+  paintProfile(profileFrom(getUser()));
+  try {
+    paintProfile(profileFrom((await refreshCurrentUser()) ?? getUser()));
+  } catch {
+    // Sin red: quedan los datos locales ya pintados.
+  }
+  try {
+    const membership = await getActiveMembership();
+    if (membership) {
+      const card = document.getElementById('membership-card');
+      const date = new Date(membership.endsAtUtc).toLocaleDateString('es-AR', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' });
+      card.querySelector('.membership-card__title').textContent = membership.productName;
+      card.querySelector('.membership-card__text').textContent = `Acceso sala de musculación · Vence el ${date}.`;
+      card.querySelector('.membership-card__code').textContent = `Presentá tu DNI o código #${membership.id} en recepción.`;
+      card.hidden = false;
+    }
+  } catch (err) {
+    showToast(err.message);
+  }
   try {
     await refreshProducts();
     orders = await getOrders();
@@ -129,18 +157,24 @@ async function init() {
   renderOrders();
 }
 
-init();
+if (requireSession(true)) init();
 
 /**
  * "Repetir pedido": agrega al carrito cada producto del pedido original.
+ * Consulta el pedido en GET /api/orders/{id} antes de repetirlo: el historial cargado puede estar viejo.
  * Si algún producto ya no tiene stock, avisa cuántos se pudieron agregar.
  */
-ordersList.addEventListener('click', (e) => {
+ordersList.addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-repeat]');
   if (!btn) return;
 
-  const order = orders.find((o) => o.id === btn.dataset.repeat);
-  if (!order) return;
+  let order;
+  try {
+    order = await getOrder(btn.dataset.repeat);
+  } catch (err) {
+    showToast(err.code === 'NOT_FOUND' ? 'Ese pedido ya no existe.' : err.message);
+    return;
+  }
 
   const results = order.items.map((i) => addToCart(i.productId, i.qty));
   const addedCount = results.filter(Boolean).length;

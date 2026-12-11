@@ -11,7 +11,7 @@
     <!-- La CSP limita recursos; frame-ancestors y X-Frame-Options requieren cabeceras HTTP, no meta. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+      content="default-src 'self'; connect-src 'self' http://127.0.0.1:5080; img-src 'self' data: http://127.0.0.1:10000; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
     <!-- Evita enviar la ruta de origen a otros sitios. -->
     <meta name="referrer" content="same-origin" />
@@ -85,6 +85,10 @@
              así que Enter no debe recargar la página. -->
           <div class="filter-bar__grid filter-bar__grid--catalog">
             <div class="filter-bar__field">
+              <label class="filter-bar__label" for="filter-query">Buscar</label>
+              <input class="form-field__input" type="search" id="filter-query" placeholder="Ej. milanesa" autocomplete="off" />
+            </div>
+            <div class="filter-bar__field">
               <label class="filter-bar__label" for="filter-rubro">Rubro</label>
               <select class="form-field__select" id="filter-rubro">
                 <option value="Todos">Todos</option>
@@ -122,6 +126,10 @@
               />
             </div>
             <div class="filter-bar__field">
+              <label class="filter-bar__label" for="filter-sort">Ordenar por</label>
+              <select class="form-field__select" id="filter-sort"></select>
+            </div>
+            <div class="filter-bar__field">
               <button
                 type="button"
                 class="button button--outline button--full"
@@ -139,6 +147,11 @@
             <span class="u-text-secondary u-text-sm" id="catalog-count"></span>
           </div>
           <div class="product-grid" id="product-grid"></div>
+          <nav class="pagination" id="catalog-pagination" aria-label="Paginación del catálogo" hidden>
+            <button type="button" class="button button--outline button--sm" id="page-prev">Anterior</button>
+            <span class="u-text-sm" id="page-status" aria-live="polite"></span>
+            <button type="button" class="button button--outline button--sm" id="page-next">Siguiente</button>
+          </nav>
         </section>
       </div>
     </main>

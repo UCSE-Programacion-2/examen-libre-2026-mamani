@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CurlAndMilanesa.Application\CurlAndMilanesa.Application.csproj" />
+    <ProjectReference Include="..\..\src\CurlAndMilanesa.Domain\CurlAndMilanesa.Domain.csproj" />
+    <ProjectReference Include="..\..\src\CurlAndMilanesa.Infrastructure.Persistence.MongoDB\CurlAndMilanesa.Infrastructure.Persistence.MongoDB.csproj" />
+  </ItemGroup>
+</Project>

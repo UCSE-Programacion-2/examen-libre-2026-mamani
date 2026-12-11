@@ -55,26 +55,37 @@ Invoke-Compose @('config', '--quiet')
 Write-Host 'Building and starting containers (mongo, azurite, api)...'
 Invoke-Compose @('up', '-d', '--build', '--remove-orphans')
 
-# 6. Wait until the API answers /health.
-$healthUrl = "http://localhost:$ApiPort/health"
+# 6. Wait until Mongo is reachable (/health) and this API instance answers /api/health with the expected token.
+. (Join-Path $PSScriptRoot 'health-identity.ps1')
+$baseUrl = "http://localhost:$ApiPort"
+$expectedToken = Get-ExpectedHealthToken
+$healthUrl = "$baseUrl/api/health"
 Write-Host "Waiting for $healthUrl (timeout ${TimeoutSeconds}s)..."
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 $healthy = $false
+$lastReason = 'sin respuesta'
 while ((Get-Date) -lt $deadline) {
+    $mongoReady = $false
     try {
-        $response = Invoke-WebRequest -Uri $healthUrl -UseBasicParsing -TimeoutSec 5
-        if ($response.StatusCode -eq 200) { $healthy = $true; break }
+        $probe = Invoke-WebRequest -Uri "$baseUrl/health" -UseBasicParsing -TimeoutSec 5
+        $mongoReady = ($probe.StatusCode -eq 200)
     }
     catch {
-        Start-Sleep -Seconds 3
+        $mongoReady = $false
     }
+    if ($mongoReady) {
+        $identity = Test-ApiIdentity -BaseUrl $baseUrl -ExpectedToken $expectedToken
+        $lastReason = $identity.Reason
+        if ($identity.Ok) { $healthy = $true; break }
+    }
+    Start-Sleep -Seconds 3
 }
 
 Write-Host ''
 if ($healthy) {
     Write-Host 'Stack is up.'
-    Write-Host "  API:      http://localhost:$ApiPort"
-    Write-Host "  Health:   $healthUrl"
+    Write-Host "  API:      $baseUrl"
+    Write-Host "  Health:   $healthUrl (token verificado)"
     Write-Host '  MongoDB:  127.0.0.1:27017 (loopback only)'
     Write-Host '  Azurite:  127.0.0.1:10000 (loopback only)'
     Write-Host ''
@@ -82,7 +93,7 @@ if ($healthy) {
     Write-Host 'Stop:  docker compose -f docker-compose.yml -f docker-compose.dev.yml down'
 }
 else {
-    Write-Warning "API did not report healthy within $TimeoutSeconds seconds."
+    Write-Warning "API did not report healthy within $TimeoutSeconds seconds. Ultimo motivo: $lastReason"
     Write-Host 'Last API logs:'
     & docker @composeArgs logs --tail 50 api
     throw 'Startup failed. Review the logs above.'

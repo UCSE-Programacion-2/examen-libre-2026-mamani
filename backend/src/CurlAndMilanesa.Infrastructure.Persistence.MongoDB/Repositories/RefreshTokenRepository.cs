@@ -2,6 +2,7 @@ using CurlAndMilanesa.Application.Abstractions;
 using CurlAndMilanesa.Domain.Users;
 using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Documents;
 using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Mappers;
+using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Sessions;
 using MongoDB.Driver;
 namespace CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Repositories;
 
@@ -9,7 +10,7 @@ namespace CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Repositories;
 internal sealed class RefreshTokenRepository(IMongoDatabase db) : MongoRepository<RefreshTokenDocument>(db.GetCollection<RefreshTokenDocument>("refresh_tokens")), IRefreshTokenRepository
 {
   /// <summary>Busca un token de renovación por su hash.</summary>
-  public async Task<RefreshToken?> GetByHashAsync(string tokenHash, CancellationToken ct) { var refreshTokenDocument = await Collection.Find(x => x.TokenHash == tokenHash).FirstOrDefaultAsync(ct); return refreshTokenDocument is null ? null : RefreshTokenMapper.ToDomain(refreshTokenDocument); }
+  public async Task<RefreshToken?> GetByHashAsync(string tokenHash, CancellationToken ct) { var refreshTokenDocument = await Collection.FindInSession(tokenDocument => tokenDocument.TokenHash == tokenHash).FirstOrDefaultAsync(ct); return refreshTokenDocument is null ? null : RefreshTokenMapper.ToDomain(refreshTokenDocument); }
 
   /// <summary>Guarda un token de renovación nuevo.</summary>
   public Task InsertAsync(RefreshToken token, CancellationToken ct) => base.InsertAsync(RefreshTokenMapper.ToDocument(token), ct);

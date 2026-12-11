@@ -8,7 +8,7 @@
     <!-- La CSP limita recursos; frame-ancestors y X-Frame-Options requieren cabeceras HTTP, no meta. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+      content="default-src 'self'; connect-src 'self' http://127.0.0.1:5080; img-src 'self' data: http://127.0.0.1:10000; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
     <!-- Evita enviar la ruta de origen a otros sitios. -->
     <meta name="referrer" content="same-origin" />
@@ -93,6 +93,7 @@
                 <option value="Listo para retirar">Listo para retirar</option>
                 <option value="En preparación">En preparación</option>
                 <option value="Retirado">Retirado</option>
+                <option value="Cancelado">Cancelado</option>
               </select>
             </div>
             <div class="filter-bar__field">

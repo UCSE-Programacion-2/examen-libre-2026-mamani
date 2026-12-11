@@ -38,8 +38,18 @@ export function toQuery(filters = {}) {
 }
 
 /**
- * Carga todas las páginas del catálogo con los filtros dados y reemplaza el caché.
- * @param {Object} [filters] - Filtros de la API (rubro, categoria, minProteina, maxPrecio, q, sortBy, sortDirection).
+ * Traduce los filtros de la interfaz a los nombres que lee GET /api/products.
+ * El endpoint público lee `query` para el texto; `q` es el nombre del endpoint admin.
+ * @param {{q?:string, query?:string}} filters
+ * @returns {Object} Filtros con `query` en lugar de `q`.
+ */
+function toPublicFilters({ q, ...rest }) {
+  return { ...rest, query: q ?? rest.query };
+}
+
+/**
+ * Carga todas las páginas del catálogo público con los filtros dados y reemplaza el caché.
+ * @param {Object} [filters] - Filtros de la interfaz (rubro, categoria, minProteina, maxPrecio, q, sortBy, sortDirection). `q` viaja como `query`.
  * @returns {Promise<Object[]>} Productos cargados.
  * @throws {ApiError} Si la API o la red fallan.
  */
@@ -48,8 +58,47 @@ export async function refreshProducts(filters = {}) {
   let page = 1;
   let totalPages;
   do {
-    const query = toQuery({ ...filters, page, pageSize: 100 });
+    const query = toQuery({ ...toPublicFilters(filters), page, pageSize: 100 });
     const data = await request('GET', `/api/products?${query}`, { auth: false });
+    items.push(...data.items);
+    totalPages = data.totalPages;
+    page += 1;
+  } while (page <= totalPages);
+  catalogCache = items.map(toUi);
+  return catalogCache;
+}
+
+/**
+ * Pide UNA página del catálogo público (GET /api/products) con filtros, orden y paginación del servidor.
+ * Los productos se suman al caché (sin reemplazarlo) para que el carrito encuentre los de cualquier página.
+ * @param {{page?:number, pageSize?:number, query?:string, rubro?:string, categoria?:string, minProteina?:number, maxPrecio?:number, sortBy?:string, sortDirection?:string}} [filters]
+ * @returns {Promise<{items:Object[], page:number, pageSize:number, totalCount:number, totalPages:number}>}
+ */
+export async function fetchCatalogPage(filters = {}) {
+  const query = toQuery({ page: 1, pageSize: 12, ...filters });
+  const data = await request('GET', `/api/products?${query}`, { auth: false });
+  const items = data.items.map(toUi);
+  for (const item of items) {
+    const index = catalogCache.findIndex((p) => p.id === item.id);
+    if (index === -1) catalogCache.push(item);
+    else catalogCache[index] = item;
+  }
+  return { items, page: data.page, pageSize: data.pageSize, totalCount: data.totalCount, totalPages: data.totalPages };
+}
+
+/**
+ * Carga todas las páginas del catálogo de administración y reemplaza el caché.
+ * @param {Object} [filters] - Filtros de la API (rubro, categoria, minProteina, maxPrecio, q, sortBy, sortDirection).
+ * @returns {Promise<Object[]>} Productos cargados.
+ * @throws {ApiError} Si la API o la red fallan.
+ */
+export async function refreshAdminProducts(filters = {}) {
+  const items = [];
+  let page = 1;
+  let totalPages;
+  do {
+    const query = toQuery({ ...filters, page, pageSize: 100 });
+    const data = await request('GET', `/api/admin/products?${query}`);
     items.push(...data.items);
     totalPages = data.totalPages;
     page += 1;

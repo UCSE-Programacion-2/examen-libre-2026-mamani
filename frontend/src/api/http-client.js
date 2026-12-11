@@ -8,7 +8,7 @@
  */
 
 import { API_BASE_URL } from './config.js';
-import { getSession, saveSession, clearSession } from './session-store.js';
+import { getSession, getAccessToken, saveSession, clearSession } from './session-store.js';
 
 /** Error de la API o de red, con código estable y mensaje listo para mostrar. */
 export class ApiError extends Error {
@@ -61,12 +61,14 @@ export function toApiError(status, problem) {
 async function send(method, path, { body, auth = true } = {}) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const session = getSession();
-  if (auth && session?.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
+  const accessToken = getAccessToken();
+  if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
   try {
     return await fetchImpl(`${API_BASE_URL}${path}`, {
       method,
       headers,
+      // El refresh token viaja en la cookie HttpOnly: el navegador debe enviarla aun en peticiones cross-origin.
+      credentials: 'include',
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -75,18 +77,17 @@ async function send(method, path, { body, auth = true } = {}) {
 }
 
 /**
- * Rota la sesión con el refresh token. Si falla, borra la sesión local.
+ * Rota la sesión con la cookie de refresh (el navegador la envía sola). Si falla, borra la sesión local.
  * @returns {Promise<boolean>} true si quedó una sesión nueva.
  */
 async function refreshSession() {
-  const session = getSession();
-  if (!session?.refreshToken) return false;
-  const response = await send('POST', '/api/auth/refresh', { body: { refreshToken: session.refreshToken }, auth: false });
+  if (!getSession()) return false;
+  const response = await send('POST', '/api/auth/refresh', { auth: false });
   if (!response.ok) {
     clearSession();
     return false;
   }
-  saveSession(await response.json());
+  saveSession(JSON.parse(await response.text()));
   return true;
 }
 
@@ -125,12 +126,12 @@ export async function request(method, path, options = {}) {
 export async function uploadFile(path, file) {
   const form = new FormData();
   form.append('file', file);
-  const session = getSession();
+  const accessToken = getAccessToken();
   const headers = {};
-  if (session?.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   let response;
   try {
-    response = await fetchImpl(`${API_BASE_URL}${path}`, { method: 'POST', headers, body: form });
+    response = await fetchImpl(`${API_BASE_URL}${path}`, { method: 'POST', headers, credentials: 'include', body: form });
   } catch {
     throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'No hay conexión con el servidor.' });
   }

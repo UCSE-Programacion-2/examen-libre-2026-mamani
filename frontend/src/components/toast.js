@@ -10,12 +10,15 @@
 let toastTimer = null;
 
 /**
- * Muestra un mensaje breve flotando abajo a la derecha, durante 2,8 segundos.
+ * Muestra un mensaje flotando abajo a la derecha. Por defecto dura 2,8 segundos.
  * Si ya hay uno visible, lo reemplaza y reinicia el tiempo.
  *
  * @param {string} message - Texto a mostrar. Se inserta como texto (textContent), no como HTML.
+ * @param {{variant?:'default'|'success'|'error', duration?:number}} [options]
+ *        variant: 'success' para confirmaciones (verde y más visible), 'error' para fallos.
+ *        duration: milisegundos visibles.
  */
-export function showToast(message) {
+export function showToast(message, { variant = 'default', duration = variant === 'default' ? 2800 : 4500 } = {}) {
   let toast = document.getElementById('app-toast');
   if (!toast) {
     toast = document.createElement('div');
@@ -28,10 +31,12 @@ export function showToast(message) {
 
   // Insertamos texto literal, no HTML, para evitar interpretarlo como etiquetas.
   toast.textContent = message;
+  toast.className = variant === 'default' ? 'toast' : `toast toast--${variant}`;
+  toast.setAttribute('role', variant === 'error' ? 'alert' : 'status');
   toast.hidden = false;
 
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     toast.hidden = true;
-  }, 2800);
+  }, duration);
 }
