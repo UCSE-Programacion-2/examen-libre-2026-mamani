@@ -16,11 +16,14 @@ internal sealed class UserRepository(IMongoDatabase db) : MongoRepository<UserDo
     return d is null ? null : UserMapper.ToDomain(d);
   }
 
-  /// <summary>Busca un usuario por correo normalizado.</summary>
+  /// <summary>Busca un usuario por correo. La comparación ignora mayúsculas para encontrar cuentas guardadas sin normalizar.</summary>
   public async Task<User?> GetByEmailAsync(string email, CancellationToken ct)
   {
     var normalized = email.Trim().ToLowerInvariant();
-    var d = await Collection.Find(x => x.Email == normalized).FirstOrDefaultAsync(ct); return d is null ? null : UserMapper.ToDomain(d);
+    var filter = Builders<UserDocument>.Filter.Eq(x => x.Email, normalized);
+    var options = new FindOptions { Collation = new Collation("en", strength: CollationStrength.Secondary) };
+    var d = await Collection.Find(filter, options).FirstOrDefaultAsync(ct);
+    return d is null ? null : UserMapper.ToDomain(d);
   }
 
   /// <summary>Guarda un usuario y traduce conflictos de correo duplicado.</summary>

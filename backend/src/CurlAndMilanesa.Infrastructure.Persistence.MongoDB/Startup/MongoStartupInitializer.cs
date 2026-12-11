@@ -1,4 +1,5 @@
 using CurlAndMilanesa.Application.Abstractions;
+using CurlAndMilanesa.Domain.Common;
 using CurlAndMilanesa.Domain.Users;
 using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Documents;
 using CurlAndMilanesa.Infrastructure.Persistence.MongoDB.Mappers;
@@ -55,7 +56,7 @@ internal sealed class MongoStartupInitializer(IMongoDatabase db, IConfiguration 
 
     else if (!await usersCollection.Find(userDocument => userDocument.Role == UserRole.Admin).AnyAsync(cancellationToken))
     {
-      await users.InsertAsync(User.Create(Guid.NewGuid().ToString(), "Administrador", email, hasher.Hash(password), UserRole.Admin), cancellationToken);
+      await users.InsertAsync(User.Create(Guid.NewGuid().ToString(), "Administrador", EmailAddress.Normalize(email), hasher.Hash(password), UserRole.Admin), cancellationToken);
 
       logger.LogInformation("Initial administrator created.");
     }
