@@ -54,8 +54,6 @@ function initInventoryPage() {
   const imageName = document.getElementById('inv-image-name');
   const imageClear = document.getElementById('inv-image-clear');
   const imageError = document.getElementById('inv-image-error');
-  /** URL temporal de la vista previa; se libera al cambiar o quitar la imagen. */
-  let previewUrl = null;
 
   /**
    * Devuelve el motivo por el que el archivo no sirve, o null si es válido.
@@ -76,15 +74,25 @@ function initInventoryPage() {
     imageBox.classList.toggle('image-upload--invalid', Boolean(message));
   }
 
-  /** Pinta la vista previa del archivo elegido, o deja el estado vacío si es null. */
+  /**
+   * Pinta la vista previa del archivo elegido, o deja el estado vacío si es null.
+   * Usa data URL (FileReader) en vez de blob: porque la CSP de la página bloquea blob: en img-src.
+   */
   function setImagePreview(file) {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl = file ? URL.createObjectURL(file) : null;
-    imagePreview.hidden = !file;
-    imagePreview.src = previewUrl || '';
     imageName.textContent = file ? `${file.name} · ${(file.size / 1024).toFixed(0)} KB` : 'Ningún archivo seleccionado';
     imageClear.hidden = !file;
     imageBox.classList.toggle('image-upload--filled', Boolean(file));
+    if (!file) {
+      imagePreview.hidden = true;
+      imagePreview.removeAttribute('src');
+      return;
+    }
+    const reader = new FileReader();
+    reader.addEventListener('load', () => {
+      imagePreview.src = reader.result;
+      imagePreview.hidden = false;
+    });
+    reader.readAsDataURL(file);
   }
 
   imageInput.addEventListener('change', () => {

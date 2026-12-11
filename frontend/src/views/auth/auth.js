@@ -5,6 +5,7 @@ import { registerUser, loginUser } from '../../api/accounts.js';
 import { isValidEmail, isValidPassword, validateRegistration } from '../../api/validation.js';
 // initLayout prepara la estructura común; sin ella no se configura la navegación.
 import { initLayout } from '../../components/layout.js';
+import { showAlertPopup } from '../../components/alert-popup.js';
 
 // Configura la navegación para esta subpágina; sin esto falta su inicialización común.
 initLayout({ activePage: 'auth', isSubpage: true });
@@ -120,7 +121,16 @@ document.getElementById('register-form')?.addEventListener('submit', async (e) =
       password: password.value,
     });
     if (result.error) {
-      showError(form, result.error.message);
+      if (result.error.code === 'EMAIL_TAKEN') {
+        await showAlertPopup({
+          title: 'Correo ya registrado',
+          message: 'El correo ya está registrado.',
+          variant: 'error',
+        });
+        email.focus();
+      } else {
+        showError(form, result.error.message);
+      }
       // Evita continuar como si hubiera tenido éxito.
       return;
     }
