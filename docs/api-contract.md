@@ -130,7 +130,7 @@ Contrato REST base para alinear `backend/` (Etapa 2) y `frontend/` (Etapa 3). Si
 * **Descripción:** devuelve la membresía activa del usuario autenticado con el vencimiento más lejano.
 * **Regla de creación:** cada unidad de un pase de gimnasio con `porcionOTipo` `Mensual` (vence a un mes) o `Semanal` (vence a los 7 días) genera una membresía al confirmar el pedido. Los pedidos de invitados no generan membresía. Si el pedido se cancela, sus membresías pasan a `Cancelled`.
 * **Respuestas:**
-  * `200 OK` con el objeto `Membership` serializado: `id`, `userId`, `orderId`, `productId`, `productName`, `startsAtUtc`, `endsAtUtc`, `status`. `id` es el código que se presenta en recepción. (Pendiente: devolver un DTO sin `userId` ni `orderId`.)
+  * `200 OK` con `{ id, productName, startsAtUtc, endsAtUtc }`. `id` es el código que se presenta en recepción. No incluye `userId` ni `orderId`.
   * `204 No Content` si el usuario no tiene membresía activa.
   * `401 Unauthorized` si falta el token o es inválido.
 

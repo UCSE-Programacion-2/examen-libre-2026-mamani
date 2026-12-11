@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CurlAndMilanesa.Api.Contracts;
 using CurlAndMilanesa.Application.Services.Memberships;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +17,6 @@ public sealed class MembershipsController(MembershipService memberships) : Contr
     var userId = User.FindFirstValue("sub");
     if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
     var membership = await memberships.GetActiveAsync(userId, ct);
-    return membership is null ? NoContent() : Ok(membership);
+    return membership is null ? NoContent() : Ok(MembershipResponse.From(membership));
   }
 }
