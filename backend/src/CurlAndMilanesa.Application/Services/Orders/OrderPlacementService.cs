@@ -1,6 +1,7 @@
 using CurlAndMilanesa.Application.Abstractions;
 using CurlAndMilanesa.Application.Contracts;
 using CurlAndMilanesa.Application.Exceptions;
+using CurlAndMilanesa.Application.Services.Memberships;
 using CurlAndMilanesa.Domain.Common;
 using CurlAndMilanesa.Domain.Memberships;
 using CurlAndMilanesa.Domain.Orders;
@@ -39,8 +40,7 @@ public sealed class OrderPlacementService(IProductRepository products, IOrderRep
       var product = await products.GetByIdAsync(quantity.ProductId, ct)
           ?? throw new NotFoundException("Product", quantity.ProductId.ToString());
       lines.Add(new OrderItem(product.Id, product.Name, product.Price, quantity.Quantity, product.Rubro));
-      if (product.Category == ProductCategory.GimnasioPases && product.Rubro == Rubro.Gimnasio &&
-          (product.PorcionOTipo == "Mensual" || product.PorcionOTipo == "Semanal"))
+      if (MembershipRules.IsMembershipPass(product.Category, product.Rubro, product.PorcionOTipo))
         membershipProducts.Add((product, quantity.Quantity));
     }
 
@@ -72,7 +72,7 @@ public sealed class OrderPlacementService(IProductRepository products, IOrderRep
         var number = 0;
         foreach (var (product, quantity) in membershipProducts)
         {
-          var ends = product.PorcionOTipo == "Mensual" ? order.CreatedAtUtc.AddMonths(1) : order.CreatedAtUtc.AddDays(7);
+          var ends = MembershipRules.EndsAtUtc(product.PorcionOTipo, order.CreatedAtUtc)!.Value;
           for (var i = 0; i < quantity; i++)
             await memberships.InsertAsync(new Membership($"MB-{order.Id[3..]}-{++number}", order.UserId, order.Id,
               product.Id, product.Name, order.CreatedAtUtc, ends, MembershipStatus.Active), CancellationToken.None);

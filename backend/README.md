@@ -79,3 +79,12 @@ En esta opción no hace falta `set-user-secrets.ps1`: la API toma los valores de
 | `Unable to authenticate using sasl protocol mechanism SCRAM-SHA-1` | Usuario o clave de la cadena no coinciden con Mongo, o el volumen se creó con otras credenciales | Volvé a correr `set-user-secrets.ps1` con los valores de `.env`. Si el volumen es viejo, usá `down -v` (borra datos). |
 | `Global property 'UserSecretsId' ... not found` | Copia del proyecto sin `UserSecretsId` | Corré `set-user-secrets.ps1` (lo agrega). |
 | Docker levanta `mongo` pero la API no | Mongo no llegó a `healthy` | Revisá `docker compose ... logs mongo`. |
+
+## Tests y validación del backend
+
+- Tests unitarios (xUnit): `cd backend && dotnet test tests/CurlAndMilanesa.UnitTests`
+- Validación de estilo y build: `powershell -ExecutionPolicy Bypass -File backend/scripts/validate-backend.ps1`
+  - Sin flags corrige formato con `dotnet format` y vuelve a verificar.
+  - Con `-CheckOnly` solo valida; sirve para CI.
+- Reglas de estilo en `backend/.editorconfig` (2 espacios, namespaces con alcance de archivo, llaves en línea propia).
+- Gaps conocidos: los pedidos no son transaccionales entre stock, pedido y membresías (requiere replica set). Los pedidos anteriores no reciben membresías retroactivamente.

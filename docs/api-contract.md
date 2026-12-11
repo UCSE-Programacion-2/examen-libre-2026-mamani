@@ -67,6 +67,9 @@ Contrato REST base para alinear `backend/` (Etapa 2) y `frontend/` (Etapa 3). Si
 * `rubro`: filtra por `gimnasio` o `rotiseria`.
 * `minProtein`: filtra ítems con `proteinasGramos >= minProtein`.
 * `maxPrice`: filtra ítems con `price <= maxPrice`.
+* `page`: número de página, mayor o igual a 1 (default `1`).
+* `pageSize`: ítems por página, entre 1 y 100 (default `50`).
+* Si `page` o `pageSize` están fuera de rango responde `422 Unprocessable Entity` (`VALIDATION_ERROR`).
 * **Ejemplo:** `GET /api/products?rubro=rotiseria&minProtein=30&maxPrice=15000`
 * **Respuesta `200 OK`:**
 ```json
@@ -118,6 +121,18 @@ Contrato REST base para alinear `backend/` (Etapa 2) y `frontend/` (Etapa 3). Si
 
 ### `DELETE /api/products/:id` (Protegido: `admin`)
 * **Respuestas:** `200 OK`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+
+---
+
+## 3.1 Membresías (`/api/memberships`)
+
+### `GET /api/memberships/active` (Protegido: `Bearer <token>`)
+* **Descripción:** devuelve la membresía activa del usuario autenticado con el vencimiento más lejano.
+* **Regla de creación:** cada unidad de un pase de gimnasio con `porcionOTipo` `Mensual` (vence a un mes) o `Semanal` (vence a los 7 días) genera una membresía al confirmar el pedido. Los pedidos de invitados no generan membresía. Si el pedido se cancela, sus membresías pasan a `Cancelled`.
+* **Respuestas:**
+  * `200 OK` con el objeto `Membership` serializado: `id`, `userId`, `orderId`, `productId`, `productName`, `startsAtUtc`, `endsAtUtc`, `status`. `id` es el código que se presenta en recepción. (Pendiente: devolver un DTO sin `userId` ni `orderId`.)
+  * `204 No Content` si el usuario no tiene membresía activa.
+  * `401 Unauthorized` si falta el token o es inválido.
 
 ---
 
