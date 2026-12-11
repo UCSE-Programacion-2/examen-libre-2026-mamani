@@ -11,7 +11,14 @@
  */
 
 import { CATEGORY_LABELS, RUBRO_LABELS } from '../../api/data.js';
-import { getProducts, saveProducts } from '../../api/products.js';
+import {
+  getProducts,
+  refreshAdminProducts,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+  uploadProductImage,
+} from '../../api/products.js';
 import { formatARS, resolveImgPath } from '../../utils/utils.js';
 import { html } from '../../utils/html.js';
 import { validateProduct } from '../../api/validation.js';
@@ -37,6 +44,80 @@ function initInventoryPage() {
   const countBadge = document.getElementById('inv-count-badge');
   /** Formulario de alta/edición. */
   const form = document.getElementById('inventory-form');
+
+  /* ── Imagen del producto: vista previa y validación ─────────────────── */
+  const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+  const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+  const imageInput = document.getElementById('inv-image-file');
+  const imageBox = document.getElementById('inv-image-box');
+  const imagePreview = document.getElementById('inv-image-preview');
+  const imageName = document.getElementById('inv-image-name');
+  const imageClear = document.getElementById('inv-image-clear');
+  const imageError = document.getElementById('inv-image-error');
+
+  /**
+   * Devuelve el motivo por el que el archivo no sirve, o null si es válido.
+   * @param {File|undefined} file - Archivo elegido.
+   * @returns {string|null}
+   */
+  function imageProblem(file) {
+    if (!file) return null;
+    if (!IMAGE_TYPES.includes(file.type)) return 'Formato no permitido. Usá JPG, PNG o WEBP.';
+    if (file.size > IMAGE_MAX_BYTES) return 'La imagen supera los 2 MB permitidos.';
+    return null;
+  }
+
+  /** Muestra u oculta el error debajo del campo y marca el recuadro. */
+  function showImageProblem(message) {
+    imageError.textContent = message || '';
+    imageError.hidden = !message;
+    imageBox.classList.toggle('image-upload--invalid', Boolean(message));
+  }
+
+  /**
+   * Pinta la vista previa del archivo elegido, o deja el estado vacío si es null.
+   * Usa data URL (FileReader) en vez de blob: porque la CSP de la página bloquea blob: en img-src.
+   */
+  function setImagePreview(file) {
+    imageName.textContent = file ? `${file.name} · ${(file.size / 1024).toFixed(0)} KB` : 'Ningún archivo seleccionado';
+    imageClear.hidden = !file;
+    imageBox.classList.toggle('image-upload--filled', Boolean(file));
+    if (!file) {
+      imagePreview.hidden = true;
+      imagePreview.removeAttribute('src');
+      return;
+    }
+    const reader = new FileReader();
+    reader.addEventListener('load', () => {
+      imagePreview.src = reader.result;
+      imagePreview.hidden = false;
+    });
+    reader.readAsDataURL(file);
+  }
+
+  imageInput.addEventListener('change', () => {
+    const file = imageInput.files[0];
+    const problem = imageProblem(file);
+    showImageProblem(problem);
+    if (problem) {
+      imageInput.value = ''; // descarta el archivo inválido
+      setImagePreview(null);
+      return;
+    }
+    setImagePreview(file);
+  });
+
+  imageClear.addEventListener('click', () => {
+    imageInput.value = '';
+    showImageProblem(null);
+    setImagePreview(null);
+  });
+
+  // form.reset() limpia el campo de archivo: también limpiamos la vista previa y el error.
+  form.addEventListener('reset', () => {
+    showImageProblem(null);
+    setImagePreview(null);
+  });
 
   /* ── Dibujado de la lista ───────────────────────────────────────────── */
 
@@ -156,7 +237,6 @@ function initInventoryPage() {
     document.getElementById('inv-kcal').value = p.caloriasAprox || '';
     document.getElementById('inv-porcion').value = p.porcionOTipo || '';
     document.getElementById('inv-stock').value = p.stock ?? 0;
-    document.getElementById('inv-image').value = p.image;
     document.getElementById('inv-desc').value = p.description;
     form.scrollIntoView({ behavior: 'smooth', block: 'start' }); // en el móvil, el formulario queda arriba
     showToast(`Editando "${p.name}"`);
@@ -201,10 +281,14 @@ function initInventoryPage() {
         }))
       )
         return;
-      // Volvemos a leer para no sobrescribir cambios hechos mientras el diálogo estaba abierto.
-      saveProducts(getProducts().filter((item) => item.id !== p.id));
-      render();
-      showToast('Producto eliminado.');
+      try {
+        await deleteProduct(p.id);
+        await refreshAdminProducts();
+        render();
+        showToast('Producto eliminado.');
+      } catch (err) {
+        showToast(err.message);
+      }
     }
   }
   tbody.addEventListener('click', onListClick);
@@ -231,7 +315,6 @@ function initInventoryPage() {
         rubro === 'rotiseria' ? Number(document.getElementById('inv-kcal').value || 0) : 0,
       porcionOTipo: document.getElementById('inv-porcion').value.trim() || 'Individual',
       stock: Number(document.getElementById('inv-stock').value || 10),
-      image: document.getElementById('inv-image').value.trim() || 'assets/milanesa-napolitana.jpg',
       description:
         document.getElementById('inv-desc').value.trim() || 'Producto de Curl & Milanesa.',
     };
@@ -240,14 +323,20 @@ function initInventoryPage() {
   form.addEventListener('submit', async (e) => {
     // Evita la recarga nativa para validar y guardar desde JavaScript.
     e.preventDefault();
-    const products = getProducts();
     const idVal = document.getElementById('inv-id').value; // vacío = alta; con valor = edición
     const payload = readForm();
 
     const error = validateProduct(payload);
     if (error) {
-      showToast(error);
+      showToast(error, { variant: 'error' });
       return; // no guardamos nada si hay un error
+    }
+
+    const fileProblem = imageProblem(imageInput.files[0]);
+    if (fileProblem) {
+      showImageProblem(fileProblem);
+      showToast(fileProblem, { variant: 'error' });
+      return; // la imagen inválida bloquea el guardado
     }
 
     const button = form.querySelector('[type="submit"]');
@@ -258,20 +347,16 @@ function initInventoryPage() {
     button.setAttribute('aria-busy', 'true');
     try {
       await new Promise((resolve) => setTimeout(resolve, 0));
-      if (idVal) {
-        const target = products.find((p) => p.id === Number(idVal));
-        if (target) Object.assign(target, payload);
-        showToast('Producto actualizado.');
-      } else {
-        const nextId = Math.max(0, ...products.map((p) => p.id)) + 1;
-        products.push({ id: nextId, ...payload });
-        showToast('Producto creado.');
-      }
-
-      saveProducts(products);
+      const saved = idVal ? await updateProduct(Number(idVal), payload) : await createProduct(payload);
+      const file = document.getElementById('inv-image-file')?.files?.[0];
+      if (file) await uploadProductImage(saved.id, file);
+      showToast(idVal ? 'Producto actualizado.' : 'Producto creado.', { variant: 'success' });
+      await refreshAdminProducts();
       form.reset(); // limpia los campos
       document.getElementById('inv-id').value = ''; // y deja la página en modo alta
       render();
+    } catch (err) {
+      showToast(err.message);
     } finally {
       button.disabled = false;
       button.classList.remove('button--loading');
@@ -284,7 +369,7 @@ function initInventoryPage() {
     document.getElementById('inv-id').value = '';
   });
 
-  render();
+  refreshAdminProducts().then(render).catch((err) => showToast(err.message));
 }
 
 if (requireAdmin(true)) {

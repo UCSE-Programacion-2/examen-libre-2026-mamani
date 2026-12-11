@@ -15,7 +15,7 @@ import { RUBRO_LABELS } from '../../api/data.js';
 import { getCartLines, getCartSummary, setCartQty, removeFromCart } from '../../api/cart.js';
 import { placeOrderFromCart } from '../../api/orders.js';
 import { getUser } from '../../api/session.js';
-import { findProduct } from '../../api/products.js';
+import { findProduct, refreshProducts } from '../../api/products.js';
 import { formatARS, resolveImgPath } from '../../utils/utils.js';
 import { html } from '../../utils/html.js';
 import { initLayout } from '../../components/layout.js';
@@ -164,7 +164,7 @@ listEl.addEventListener('click', (e) => {
     if (line) setCartQty(id, line.qty - 1); // qty 0 → setCartQty elimina la línea
   } else if (remBtn) {
     removeFromCart(Number(remBtn.dataset.rem));
-    showToast('Producto eliminado.');
+    showToast('Producto eliminado.', { variant: 'success' });
   } else {
     return; // clic en otro lado de la lista: no hacemos nada
   }
@@ -183,14 +183,16 @@ document.getElementById('checkout-btn')?.addEventListener('click', async (e) => 
   button.setAttribute('aria-busy', 'true');
   try {
     await new Promise((resolve) => setTimeout(resolve, 0));
-    const result = placeOrderFromCart(getUser());
+    const result = await placeOrderFromCart(getUser());
     if (result?.error?.code === 'OUT_OF_STOCK') {
       const { productId, available } = result.error;
       const product = findProduct(productId);
       showToast(`${product?.name || 'Producto'}: stock disponible ${available}.`);
       render();
+    } else if (result?.error) {
+      showToast(result.error.message);
     } else if (result?.order) {
-      window.location.href = '../mi-cuenta/mi-cuenta.html';
+      showOrderConfirmation(result.order, getUser());
       return;
     }
   } finally {
@@ -200,4 +202,37 @@ document.getElementById('checkout-btn')?.addEventListener('click', async (e) => 
   }
 });
 
-render();
+/**
+ * Muestra la confirmación del pedido con su número, en lugar del carrito.
+ * Se queda en esta página tanto para invitados como para usuarios logueados; el número siempre es visible.
+ * @param {{id:string, total:number}} order - Pedido devuelto por la API.
+ * @param {{isAuthenticated:boolean}} user - Usuario actual.
+ */
+function showOrderConfirmation(order, user) {
+  bannerEl.innerHTML = '';
+  summaryCard.hidden = true;
+  const accountLink = user.isAuthenticated
+    ? html`<a href="../mi-cuenta/mi-cuenta.html" class="button button--primary">Ver mis pedidos</a>`
+    : html`<a href="../../../index.html" class="button button--primary">Seguir comprando</a>`;
+  listEl.innerHTML = html`<article class="card empty-state order-confirm" role="status">
+    <h2>¡Pedido confirmado!</h2>
+    <p class="u-text-secondary">Tu número de pedido es</p>
+    <p class="order-confirm__number" id="order-confirm-id">${order.id}</p>
+    <p class="u-text-sm">Total: ${formatARS(order.total)}</p>
+    ${accountLink}
+  </article>`;
+}
+
+/**
+ * Carga el catálogo desde la API (los precios y el stock del carrito salen de ahí) y dibuja el carrito.
+ */
+async function init() {
+  try {
+    await refreshProducts();
+  } catch (err) {
+    showToast(err.message);
+  }
+  render();
+}
+
+init();

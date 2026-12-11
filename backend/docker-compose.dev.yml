@@ -32,6 +32,12 @@ services:
       BlobStorage__ConnectionString: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;"
       # URL que ve el navegador (el host "azurite" solo existe dentro de Docker).
       BlobStorage__PublicBaseUrl: "http://127.0.0.1:10000/devstoreaccount1"
+    volumes:
+      # Imágenes iniciales del catálogo: CatalogImageSeeder las busca en /frontend/assets (ImagesDirectory de Development).
+      - ../frontend/assets:/frontend/assets:ro
+      # Claves de ASP.NET Data Protection: sobreviven a recrear el contenedor.
+      - dataprotection-keys:/home/app/.aspnet/DataProtection-Keys
 
 volumes:
   azurite-data:
+  dataprotection-keys:

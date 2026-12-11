@@ -45,4 +45,16 @@ export function initLayout({ activePage = 'catalogo', isSubpage = false } = {}) 
   installGlobalErrorHandlers(showToast);
   initBackToTop();
   revealOnScroll();
+  reloadOnRestore();
+}
+
+/**
+ * Al volver con el botón atrás, el navegador puede restaurar la página desde su caché (bfcache) con el DOM
+ * y el estado de la sesión anterior, sin volver a ejecutar los scripts. Recargar obliga a correr de nuevo
+ * requireAdmin() y el resto de los controles de acceso y de sesión.
+ */
+function reloadOnRestore() {
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) window.location.reload();
+  });
 }

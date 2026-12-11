@@ -11,6 +11,44 @@
   gap: var(--space-4);
 }
 
+/* Confirmación de pedido: bloque centrado y el número como dato principal. */
+.order-confirm {
+  width: 100%;
+  margin-inline: auto;
+}
+
+.order-confirm__number {
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+/* Carrito vacío: tarjeta centrada en la pantalla */
+#cart-items-list {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+#cart-items-list .empty-state {
+  width: 100%;
+  max-width: 480px;
+  justify-content: center;
+  margin-inline: auto;
+}
+
+/* Con carrito vacío la grilla pasa a una columna: la tarjeta queda centrada en el ancho disponible. */
+.cart-layout:has(#cart-items-list .empty-state) {
+  grid-template-columns: 1fr;
+  justify-items: center;
+}
+
+.cart-layout:has(#cart-items-list .empty-state) #cart-items-list {
+  justify-content: center;
+}
+
 .cart-item {
   display: flex;
   flex-direction: column;
@@ -81,6 +119,11 @@
 .cart-summary__row--discount {
   color: var(--color-success);
   font-weight: var(--font-semibold);
+}
+
+/* display:flex de la regla base pisaba el atributo hidden: la fila de descuento se veia sin combo. */
+.cart-summary__row[hidden] {
+  display: none;
 }
 
 .cart-summary__total {

@@ -12,6 +12,8 @@
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
     <PackageReference Include="BCrypt.Net-Next" />
     <PackageReference Include="Azure.Storage.Blobs" />
+    <!-- Transitiva de System.IdentityModel.Tokens.Jwt; pineada a 10.0.16 por GHSA-jhxf-6qff-p2jg (10.0.2 vulnerable). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>
   
   <ItemGroup>

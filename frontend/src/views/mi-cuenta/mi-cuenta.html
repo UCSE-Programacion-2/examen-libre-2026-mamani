@@ -8,7 +8,7 @@
     <!-- La CSP limita recursos; frame-ancestors y X-Frame-Options requieren cabeceras HTTP, no meta. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+      content="default-src 'self'; connect-src 'self' http://127.0.0.1:5080; img-src 'self' data: http://127.0.0.1:10000; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
     <!-- Evita enviar la ruta de origen a otros sitios. -->
     <meta name="referrer" content="same-origin" />
@@ -63,13 +63,11 @@
                 Cerrar sesión
               </button>
             </article>
-            <article class="membership-card">
-              <span class="badge badge--accent">Gimnasio Activo</span>
-              <h2 class="membership-card__title">Pase Mensual Musculación</h2>
-              <p class="membership-card__text">
-                Acceso sala de musculación · Vence el <strong>30/12/2026</strong>.
-              </p>
-              <p class="membership-card__code">Presentá tu DNI o código #MQ-482 en recepción.</p>
+            <article class="membership-card" id="membership-card" hidden>
+              <span class="badge badge--accent">Membresía activa</span>
+              <h2 class="membership-card__title"></h2>
+              <p class="membership-card__text"></p>
+              <p class="membership-card__code"></p>
             </article>
           </aside>
           <section aria-labelledby="account-orders-title">

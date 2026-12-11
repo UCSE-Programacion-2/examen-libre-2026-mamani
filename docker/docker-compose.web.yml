@@ -1,0 +1,20 @@
+# Servicio del frontend para desarrollo local. Se combina con backend/docker-compose.yml y backend/docker-compose.dev.yml.
+# Lo usa levantar-todo.ps1, que pasa las rutas absolutas por variables de entorno.
+name: curl-milanesa
+
+services:
+  web:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      # Solo en loopback: el frontend es local, no se expone a la red.
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    volumes:
+      - type: bind
+        source: ${FRONT_DIR:?FRONT_DIR lo define levantar-todo.ps1}
+        target: /usr/share/nginx/html
+        read_only: true
+      - type: bind
+        source: ${NGINX_CONF:?NGINX_CONF lo define levantar-todo.ps1}
+        target: /etc/nginx/conf.d/default.conf
+        read_only: true

@@ -1,14 +1,14 @@
-using CurlAndMilanesa.Api.Mapping;
-using MediatR;
-using CurlAndMilanesa.Application.Handlers.Catalog.ListProducts;
-using CurlAndMilanesa.Application.Handlers.Catalog.CreateProduct;
-using CurlAndMilanesa.Application.Handlers.Catalog.UpdateProduct;
-using CurlAndMilanesa.Application.Handlers.Catalog.DeleteProduct;
 using CurlAndMilanesa.Api.Contracts;
-using CurlAndMilanesa.Application.Services.Catalog;
-using CurlAndMilanesa.Application.Handlers.Catalog.UploadProductImage;
-using FluentValidation;
+using CurlAndMilanesa.Api.Mapping;
 using CurlAndMilanesa.Application.Contracts;
+using CurlAndMilanesa.Application.Handlers.Catalog.CreateProduct;
+using CurlAndMilanesa.Application.Handlers.Catalog.DeleteProduct;
+using CurlAndMilanesa.Application.Handlers.Catalog.ListProducts;
+using CurlAndMilanesa.Application.Handlers.Catalog.UpdateProduct;
+using CurlAndMilanesa.Application.Handlers.Catalog.UploadProductImage;
+using CurlAndMilanesa.Application.Services.Catalog;
+using FluentValidation;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -46,7 +46,7 @@ public sealed class AdminProductsController(IMediator mediator, ProductResponseM
   {
     var filter = new ProductFilter(rubro, categoria, minProteina, maxPrecio, q, sortBy, sortDirection, page, pageSize);
     await filterValidator.ValidateAndThrowAsync(filter, ct);
-    return (await mediator.Send(new ListProductsQuery(filter), ct)).Map(p => productMapper.Map(p));
+    return (await mediator.Send(new ListProductsQuery(filter), ct)).Map(product => productMapper.Map(product));
   }
 
 

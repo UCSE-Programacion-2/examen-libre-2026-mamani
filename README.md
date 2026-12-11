@@ -58,22 +58,17 @@ Este repositorio incluye **22 Issues pre-cargados** en la pestaña **Issues** ag
 node scripts/install-git-hooks.mjs
 ```
 
-### 2. Levantar el Backend
-```bash
-cd backend
-npm install
-cp .env.example .env   # Configurar MONGO_URI y JWT_SECRET (nunca commitear .env)
-npm run seed           # Carga usuarios ficticios y 12+ productos de Curl & Milanesa
-npm run dev
+### 2. Levantar todo con Docker (recomendado)
+El backend es .NET 10 (`backend/CurlAndMilanesa.slnx`) y corre con MongoDB (replica set) y Azurite en Docker.
+```powershell
+# Requisitos: Docker Desktop en ejecución y backend\.env con MONGO_ROOT_USERNAME y MONGO_ROOT_PASSWORD (copiar de backend\.env.example)
+powershell -ExecutionPolicy Bypass -File .\levantar-todo.ps1
+# Apagar (conserva volúmenes)
+powershell -ExecutionPolicy Bypass -File .\levantar-todo.ps1 -Stop
 ```
+URLs: tienda `http://127.0.0.1:8080/`, API `http://127.0.0.1:5080/api/health`.
 
-### 3. Levantar el Frontend (Vanilla)
-```bash
-cd frontend
-npm install
-npm run lint
-# Servir frontend/ con VS Code Live Server o npx serve .
-```
+Usar `127.0.0.1` y no `localhost`: frontend y API deben quedar en el mismo sitio para que la cookie de refresh funcione (ver `frontend/src/api/config.js`).
 
 ### Credenciales Ficticias de Prueba (Seed — Ley 25.326)
 *(Completar en Etapa 2 — Issue #15 con los usuarios ficticios generados por `npm run seed`)*

@@ -1,5 +1,5 @@
-using CurlAndMilanesa.Application.Services.Auth;
 using CurlAndMilanesa.Application.Contracts;
+using CurlAndMilanesa.Application.Services.Auth;
 using MediatR;
 
 namespace CurlAndMilanesa.Application.Handlers.Auth.RefreshTokens;

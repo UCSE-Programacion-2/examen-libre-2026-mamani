@@ -129,7 +129,22 @@
 ---
 
 ## Etapa 3 — Integración JS Vanilla (Issues #16–#21)
-* **PRs cerrados:** `#...`
-* **Decisiones de Integración Cliente-Servidor (ADR-003):** *(Configuración CORS, diseño de `api.js`, manejo de sesión, implementación del **Combo Pump & Mila (-10%)** y CRUD Admin)*
-* **Bloqueos resueltos:** *(Completar)*
-* **Uso y validación de IA:** *(Completar)*
+* **PRs cerrados:** `#4`
+* **Decisiones de Integración Cliente-Servidor (ADR-003):**
+  * **Host de la API:** `frontend/src/api/config.js` toma el host de la página (`localhost` o `127.0.0.1`) y usa el puerto `5080`. Frontend y API quedan en el mismo sitio para el navegador, así la cookie de refresh (`SameSite=Lax`) viaja y la sesión sobrevive a una recarga.
+  * **Sesión:** el access token vive solo en memoria; el refresh token va en cookie `HttpOnly`. El frontend guarda únicamente el usuario (`cm_session_v3`).
+  * **CORS:** orígenes `http://localhost:8080` y `http://127.0.0.1:8080` configurados en el backend.
+  * **Rate limit configurable:** `RateLimiting:AuthPermitLimit` (10 por minuto en producción, 100 en Development) y `RateLimiting:GlobalPermitLimit` (120 / 1000).
+  * **Combo Pump & Mila (-10%):** el backend calcula `hasCombo`, `savings` y `total`. El carrito solo muestra la fila de descuento cuando hay combo.
+  * **CRUD admin:** las pantallas de inventario y ventas usan `/api/admin/*` con `requireAdmin` en el cliente. El control real está en la API (`AdminOnly`).
+* **Bloqueos resueltos:**
+  * **Sesión admin perdida al recargar:** la API se llamaba por `127.0.0.1` mientras la web estaba en `localhost`. Son sitios distintos para el navegador: la cookie de refresh no viajaba, el refresh fallaba, la sesión se borraba y las pantallas admin devolvían 403. Se resolvió derivando el host de la API desde la página.
+  * **Fila de descuento visible sin combo:** la regla `.cart-summary__row { display: flex }` pisaba el atributo `hidden`. Se agregó `.cart-summary__row[hidden] { display: none; }`.
+  * **Mongo no arrancaba con auth y replica set:** `mongod` exige `--keyFile`. El compose genera el keyfile al arrancar (permisos 400, dueño 999) y `mongo-init` se conecta con las credenciales root.
+  * **Dependencias con advisories altas:** `Microsoft.Bcl.Cryptography` 10.0.2 (GHSA-jhxf-6qff-p2jg) y `AutoMapper` 14.0.0 (3 advisories). Se actualizaron a `10.0.16` y `15.1.4`. Con AutoMapper 15, `MapperConfiguration` recibe `NullLoggerFactory.Instance`.
+  * **Warnings de compilación:** `CS8619` (nullabilidad en `FindOneAndUpdateInSessionAsync`) y `CS0105` (`using` duplicado). Corregidos.
+  * **Script con acentos rotos:** `levantar-todo.ps1` se guardó sin BOM y Windows PowerShell 5.1 lo leía como ANSI. Se guardó con BOM UTF-8.
+* **Uso y validación de IA:**
+  * **Herramienta:** Claude Code (Claude, Anthropic).
+  * **Asistió en:** ajustes de `levantar-todo.ps1` (BOM UTF-8 y URL base) y de `backend/docker-compose.yml` (keyfile de MongoDB y credenciales de `mongo-init`).
+  * **Verificación propia:** los cambios de scripts y compose se revisaron línea por línea. El build del backend compila sin errores ni advertencias.

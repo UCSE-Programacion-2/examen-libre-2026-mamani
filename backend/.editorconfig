@@ -1,0 +1,42 @@
+# Backend (.NET). Hereda de la raíz ../.editorconfig (root = true ahí) y agrega reglas C#.
+
+[*.cs]
+indent_style = space
+indent_size = 2
+tab_width = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+charset = utf-8
+end_of_line = lf
+
+# Llaves en línea propia (estilo Allman usado en el backend).
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+
+# Namespaces con alcance de archivo y using fuera del namespace.
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_sort_system_directives_first = true
+
+# Espaciado de C#.
+csharp_space_after_cast = false
+csharp_space_after_keywords_in_control_flow_statements = true
+csharp_space_between_parentheses = false
+csharp_preserve_single_line_statements = true
+csharp_preserve_single_line_blocks = true
+
+# Nombres: privados con prefijo _ y camelCase; tipos y miembros públicos en PascalCase.
+dotnet_naming_rule.private_fields_use_underscore.symbols = private_fields
+dotnet_naming_rule.private_fields_use_underscore.style = underscore_camel
+dotnet_naming_rule.private_fields_use_underscore.severity = suggestion
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel.required_prefix = _
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+
+# Diagnósticos de estilo: sugerencias, para no romper el build (EnforceCodeStyleInBuild).
+# Nota: .editorconfig no puede exigir nombres de parámetros de lambda; esa convención se revisa en code review.
+dotnet_diagnostic.IDE0001.severity = suggestion
+dotnet_diagnostic.IDE0005.severity = suggestion

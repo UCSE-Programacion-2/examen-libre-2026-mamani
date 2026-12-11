@@ -1,127 +1,126 @@
 /**
- * orders.js — PEDIDOS: historial, compra desde el carrito y cambios de estado.
+ * orders.js — pedidos contra la API: confirmar el carrito, historial y gestión de estados (admin).
  *
- * Reglas de stock (la parte más delicada del sitio):
- *   - Comprar: se valida TODO el carrito antes de tocar nada. Si una línea no alcanza,
- *     no se crea pedido y el stock no cambia.
- *   - Cancelar: devuelve exactamente las unidades del pedido, una sola vez.
- *   - "Cancelado" es final: un pedido cancelado no vuelve a otro estado.
- *
- * Depende de products.js (stock), cart.js (líneas y totales) y json-store.js (guardado).
+ * La API valida stock y calcula precios y descuento. El frontend solo manda productId y cantidad.
+ * Los invitados no tienen cuenta: la API exige nombre y correo, y el frontend usa datos genéricos (limitación conocida).
  */
 
-import { KEYS, readListOrSeed, writeJson } from './json-store.js';
-import { getProducts, saveProducts } from './products.js';
-import { getCart, saveCart, getCartLines, getCartSummary } from './cart.js';
-import { INITIAL_ORDERS, ORDER_STATUS } from './data.js';
+import { request, ApiError } from './http-client.js';
+import { getCart, saveCart } from './cart.js';
+import { findProduct } from './products.js';
+import { ORDER_STATUS_CODE, ORDER_STATUS_LABEL } from './data.js';
+
+/** Datos que se envían cuando el comprador no tiene cuenta (la API los exige para pedidos anónimos). */
+const GUEST_CUSTOMER = { customerName: 'Cliente Invitado', customerEmail: 'invitado@jujuy.com' };
 
 /**
- * Historial de pedidos, del más nuevo al más viejo. Primera visita: INITIAL_ORDERS.
- * @returns {Array<Object>} Pedidos.
+ * Convierte un pedido de la API al formato de la interfaz (estado con etiqueta, fecha legible).
+ * @param {Object} o - OrderResponse de la API.
+ * @returns {Object}
  */
-export function getOrders() {
-  return readListOrSeed(KEYS.ORDERS, INITIAL_ORDERS);
+export function toUi(o) {
+  const created = new Date(o.createdAtUtc);
+  return {
+    id: o.id,
+    customer: o.customer,
+    email: o.email,
+    items: o.items.map((i) => ({ productId: i.productId, name: i.name, qty: i.qty, price: i.price })),
+    subtotal: o.subtotal,
+    savings: o.savings,
+    total: o.total,
+    hasCombo: o.hasCombo,
+    status: ORDER_STATUS_LABEL[o.status] ?? o.status,
+    createdAtUtc: o.createdAtUtc,
+    date: created.toLocaleString('es-AR'),
+    shortDate: created.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }),
+  };
 }
 
 /**
- * Reemplaza el historial completo.
- * @param {Array<Object>} orders - Nueva lista.
+ * Confirma el carrito en la API y, si sale bien, vacía el carrito local.
+ * @param {{isAuthenticated:boolean, name:string, email:string}} user
+ * @returns {Promise<{order:Object}|{error:{code:string, message:string, productId?:number, available?:number}}|null>}
+ *          null si el carrito está vacío.
  */
-export function saveOrders(orders) {
-  writeJson(KEYS.ORDERS, orders);
-}
-
-/**
- * Crea un pedido con el carrito actual y descuenta el stock.
- *
- * Pasos: 1) quitar líneas de productos borrados; 2) validar cantidades contra stock;
- * 3) descontar stock; 4) guardar pedido y vaciar carrito.
- *
- * @param {Object} user - Usuario de session.js (nombre y correo si está logueado).
- * @returns {{order:Object}|{error:{code:string, productId:number, available:number}}|null}
- *          null si el carrito está vacío; error si falta stock.
- */
-export function placeOrderFromCart(user) {
-  const products = getProducts();
-  const cart = getCart().filter((entry) =>
-    products.some((item) => item.id === Number(entry.productId)),
-  );
-  if (cart.length !== getCart().length) saveCart(cart);
+export async function placeOrderFromCart(user) {
+  const cart = getCart();
   if (cart.length === 0) return null;
 
-  const requested = new Map();
-  for (const entry of cart) {
-    const id = Number(entry.productId);
-    requested.set(id, (requested.get(id) || 0) + entry.qty);
-    const product = products.find((item) => item.id === id);
-    const available = product ? product.stock : 0;
-    if (!product || requested.get(id) > available) {
-      return { error: { code: 'OUT_OF_STOCK', productId: id, available } };
+  const body = { items: cart.map((line) => ({ productId: line.productId, quantity: line.qty })) };
+  if (!user.isAuthenticated) Object.assign(body, GUEST_CUSTOMER);
+
+  try {
+    const order = await request('POST', '/api/orders', { body });
+    saveCart([]);
+    return { order: toUi(order) };
+  } catch (err) {
+    if (!(err instanceof ApiError)) throw err;
+    if (err.code === 'OUT_OF_STOCK') {
+      const name = findProduct(err.details.productId)?.name ?? `Producto ${err.details.productId}`;
+      return {
+        error: {
+          code: err.code,
+          productId: err.details.productId,
+          available: err.details.available,
+          message: `${name}: stock disponible ${err.details.available}.`,
+        },
+      };
     }
+    return { error: { code: err.code, message: err.message } };
   }
-
-  const lines = getCartLines();
-  const summary = getCartSummary();
-  const orders = getOrders();
-
-  const lastNumber = Math.max(
-    2048,
-    ...orders.map((o) => Number(String(o.id).replace('CM-', '')) || 0),
-  );
-
-  const order = {
-    id: `CM-${lastNumber + 1}`,
-    date: 'Recién · Retiro en local',
-    shortDate: 'Ahora',
-    customer: user.isAuthenticated ? user.name : 'Cliente Invitado',
-    email: user.isAuthenticated ? user.email : 'invitado@jujuy.com',
-    items: lines.map((line) => ({
-      productId: line.product.id,
-      name: line.product.name,
-      qty: line.qty,
-      price: line.product.price,
-    })),
-    hasCombo: summary.hasCombo,
-    savings: summary.discount,
-    total: summary.total,
-    status: ORDER_STATUS.PREPARING, // estado inicial de todo pedido nuevo
-  };
-
-  for (const product of products) product.stock -= requested.get(product.id) || 0;
-  saveProducts(products);
-  orders.unshift(order);
-  saveOrders(orders);
-  saveCart([]);
-  return { order };
 }
 
 /**
- * Cambia el estado de un pedido. Al pasar a "Cancelado" devuelve el stock de cada línea.
- * Si el producto ya no existe, esa línea se ignora (no hay dónde devolverla).
- *
- * @param {string} orderId - Id del pedido, p. ej. "CM-2049".
- * @param {string} status - Nuevo estado.
- * @returns {Object|null} Pedido actualizado; null si no existe o la transición está prohibida.
+ * Pedido por id (GET /api/orders/{id}). La API solo lo devuelve si es del usuario (o si es admin).
+ * Lanza ApiError NOT_FOUND si no existe o no corresponde.
+ * @param {string} orderId - Ej.: "CM-2049".
+ * @returns {Promise<Object>} Pedido en formato de interfaz.
  */
-export function updateOrderStatus(orderId, status) {
-  const orders = getOrders();
-  const order = orders.find((item) => item.id === orderId);
-  if (!order) return null;
+export async function getOrder(orderId) {
+  return toUi(await request('GET', `/api/orders/${encodeURIComponent(orderId)}`));
+}
 
-  // Un pedido cancelado es final: impedir otra transición evita reponer stock dos veces.
-  if (order.status === ORDER_STATUS.CANCELLED) {
-    return status === ORDER_STATUS.CANCELLED ? order : null;
-  }
+/**
+ * Pedidos del usuario autenticado, del más nuevo al más viejo (primera página de hasta 100).
+ * @returns {Promise<Object[]>}
+ */
+export async function getOrders() {
+  const data = await request('GET', '/api/orders?pageSize=100');
+  return data.items.map(toUi);
+}
 
-  if (status === ORDER_STATUS.CANCELLED) {
-    const products = getProducts();
-    for (const item of order.items) {
-      const product = products.find((entry) => entry.id === Number(item.productId));
-      if (product) product.stock += item.qty;
-    }
-    saveProducts(products);
-  }
-  order.status = status;
-  saveOrders(orders);
-  return order;
+/**
+ * Todos los pedidos para el backoffice (admin). Carga todas las páginas.
+ * @param {{query?:string, status?:string, type?:string}} [filters] - status es una etiqueta de la interfaz o "Todos".
+ * @returns {Promise<Object[]>}
+ */
+export async function getAllOrders(filters = {}) {
+  const status = filters.status && filters.status !== 'Todos' ? ORDER_STATUS_CODE[filters.status] ?? '' : '';
+  const items = [];
+  let page = 1;
+  let totalPages;
+  do {
+    const params = new URLSearchParams({ page: String(page), pageSize: '100' });
+    if (filters.query) params.set('query', filters.query);
+    if (status) params.set('status', status);
+    if (filters.type && filters.type !== 'Todos') params.set('type', filters.type);
+    const data = await request('GET', `/api/admin/orders?${params}`);
+    items.push(...data.items);
+    totalPages = data.totalPages;
+    page += 1;
+  } while (page <= totalPages);
+  return items.map(toUi);
+}
+
+/**
+ * Cambia el estado de un pedido (admin). Recibe la etiqueta de la interfaz y la traduce al código de la API.
+ * Lanza ApiError si la transición no está permitida (por ejemplo, salir de Cancelado).
+ * @param {string} orderId - Ej.: "CM-2049".
+ * @param {string} statusLabel - Una de ORDER_STATUSES.
+ * @returns {Promise<Object>} Pedido actualizado.
+ */
+export async function updateOrderStatus(orderId, statusLabel) {
+  const code = ORDER_STATUS_CODE[statusLabel];
+  if (!code) throw new ApiError({ status: 0, code: 'INVALID_STATUS', message: 'Estado de pedido no válido.' });
+  return toUi(await request('PATCH', `/api/admin/orders/${encodeURIComponent(orderId)}/status`, { body: { status: code } }));
 }
