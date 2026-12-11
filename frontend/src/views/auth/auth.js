@@ -77,7 +77,7 @@ document.getElementById('login-form')?.addEventListener('submit', async (e) => {
     }
     window.location.href =
       result.user.role === 'admin'
-        ? '../admin-inventario/admin-inventario.html'
+        ? '../admin-ventas/admin-ventas.html'
         : '../mi-cuenta/mi-cuenta.html';
   } catch (error) {
     console.error('[auth] Falló el inicio de sesión:', error);

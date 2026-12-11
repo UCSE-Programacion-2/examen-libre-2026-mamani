@@ -14,7 +14,7 @@ import { getAllOrders, updateOrderStatus } from '../../api/orders.js';
 import { getSalesSummary } from '../../api/sales.js';
 import { findProduct, refreshProducts } from '../../api/products.js';
 import { formatARS } from '../../utils/utils.js';
-import { computeKpis, computeBestsellers, filterOrders } from './sales-logic.js';
+import { computeKpis, computeBestsellers, filterOrders, allowedNextStatuses } from './sales-logic.js';
 import { html, raw } from '../../utils/html.js';
 import { badge } from '../../components/badge.js';
 import { renderDataList } from '../../components/data-list.js';
@@ -169,13 +169,15 @@ function initSalesPage() {
    * @returns {string} HTML del select.
    */
   function statusSelectTemplate(order) {
-    const options = ORDER_STATUSES.map(
+    const nextStatuses = allowedNextStatuses(order.status);
+    const options = [order.status, ...nextStatuses].map(
       (s) => html`<option value="${s}" ${s === order.status ? 'selected' : ''}>${s}</option>`,
     );
     return html`<select
       class="form-field__select"
       data-order-id="${order.id}"
       aria-label="Estado del pedido ${order.id}"
+      ${nextStatuses.length === 0 ? 'disabled' : ''}
     >
       ${options}
     </select>`;

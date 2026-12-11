@@ -198,3 +198,17 @@
 .toast[hidden] {
   display: none;
 }
+
+/* Confirmación de carrito */
+.toast--success {
+  background-color: var(--color-success);
+  border-left-color: var(--color-success-bg);
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  padding: var(--space-4) var(--space-6);
+}
+
+.toast--error {
+  background-color: var(--color-error);
+  border-left-color: var(--color-error-bg);
+}

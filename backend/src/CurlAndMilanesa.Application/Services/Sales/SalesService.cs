@@ -5,7 +5,7 @@ using CurlAndMilanesa.Domain.Orders;
 namespace CurlAndMilanesa.Application.Services.Sales;
 
 /// <summary>Resumen de ventas para el backoffice: KPIs y productos más vendidos.</summary>
-public sealed class SalesService(IOrderRepository orders)
+public sealed class SalesService(IOrderRepository orders, IClock clock)
 {
   /// <summary>Recorre todos los pedidos por páginas y calcula KPIs y más vendidos (límite 1..20).</summary>
   public async Task<SalesSummary> SummaryAsync(int bestsellersLimit, CancellationToken ct)
@@ -25,19 +25,25 @@ public sealed class SalesService(IOrderRepository orders)
       page++;
     }
 
-    var totalSales = allOrders.Sum(order => (long)order.Total);
+    var now = clock.UtcNow;
+    var start = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
+    var end = start.AddMonths(1);
+    var monthlyOrders = allOrders.Where(order => order.CreatedAtUtc >= start && order.CreatedAtUtc < end
+        && order.Status != OrderStatus.Cancelled).ToArray();
 
-    var count = allOrders.Count;
+    var totalSales = monthlyOrders.Sum(order => (long)order.Total);
 
-    var bestsellers = allOrders.SelectMany(order => order.Items)
+    var count = monthlyOrders.Length;
+
+    var bestsellers = monthlyOrders.SelectMany(order => order.Items)
         .GroupBy(item => item.ProductId)
         .Select(group => new Bestseller(group.Key, group.First().Name, group.Sum(item => item.Quantity)))
         .OrderByDescending(item => item.Quantity)
         .Take(Math.Clamp(bestsellersLimit, 1, 20))
         .ToArray();
 
-    return new SalesSummary(totalSales, count, allOrders.Count(order => order.Status == OrderStatus.Ready),
-        allOrders.Count(order => order.HasCombo),
+    return new SalesSummary(totalSales, count, monthlyOrders.Count(order => order.Status == OrderStatus.Ready),
+        monthlyOrders.Count(order => order.HasCombo),
         count == 0 ? 0 : Math.Round((decimal)totalSales / count, MidpointRounding.AwayFromZero), bestsellers);
   }
 }

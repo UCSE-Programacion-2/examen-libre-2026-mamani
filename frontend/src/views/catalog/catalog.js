@@ -10,7 +10,7 @@
  */
 
 import { CATEGORY_LABELS, RUBRO_LABELS } from '../../api/data.js';
-import { fetchCatalogPage } from '../../api/products.js';
+import { fetchCatalogPage, findProduct } from '../../api/products.js';
 import { toApiFilters, SORT_OPTIONS } from './catalog-logic.js';
 import { addToCart } from '../../api/cart.js';
 import { formatARS, resolveImgPath } from '../../utils/utils.js';
@@ -217,7 +217,11 @@ grid.addEventListener('click', (e) => {
 
   const added = addToCart(Number(btn.dataset.add), 1);
   updateCartBadge();
-  showToast(added ? 'Producto agregado al carrito.' : 'No hay más stock de este producto.');
+  const name = findProduct(Number(btn.dataset.add))?.name;
+  showToast(
+    added ? `✔ ${name ? `"${name}"` : 'Producto'} agregado al carrito` : 'No hay más stock de este producto.',
+    added ? { variant: 'success' } : { variant: 'error' },
+  );
 });
 
 load();

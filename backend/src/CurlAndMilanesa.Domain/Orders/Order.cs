@@ -82,10 +82,10 @@ public sealed class Order
 
 
   /// <summary>Cambia el estado del pedido si la transición es válida.</summary>
-  /// <remarks>La cancelación es final para evitar reactivar un pedido cuyo stock ya fue devuelto.</remarks>
+  /// <remarks>Los pedidos retirados o cancelados no admiten más transiciones.</remarks>
   public void ChangeStatus(OrderStatus status)
   {
-    if (!Enum.IsDefined(status) || Status == OrderStatus.Cancelled)
+    if (!Enum.IsDefined(status) || !OrderStatusTransitions.CanTransition(Status, status))
     {
       throw new DomainValidationException("INVALID_STATUS_TRANSITION", "La transición de estado no es válida.");
     }

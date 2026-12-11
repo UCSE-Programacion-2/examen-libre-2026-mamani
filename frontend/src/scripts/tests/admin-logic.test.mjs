@@ -6,9 +6,13 @@ import {
   filterOrders,
 } from '../../../src/views/admin-ventas/sales-logic.js';
 
+const now = new Date();
+const createdAtUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+
 const orders = [
   {
     id: 'CM-1',
+    createdAtUtc,
     customer: 'Lucía Aramayo',
     status: 'Listo para retirar',
     hasCombo: true,
@@ -17,6 +21,7 @@ const orders = [
   },
   {
     id: 'CM-2',
+    createdAtUtc,
     customer: 'Tomás Ruiz',
     status: 'Retirado',
     hasCombo: false,

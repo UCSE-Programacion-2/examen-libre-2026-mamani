@@ -192,7 +192,7 @@ document.getElementById('checkout-btn')?.addEventListener('click', async (e) => 
     } else if (result?.error) {
       showToast(result.error.message);
     } else if (result?.order) {
-      window.location.href = '../mi-cuenta/mi-cuenta.html';
+      showOrderConfirmation(result.order, getUser());
       return;
     }
   } finally {
@@ -201,6 +201,27 @@ document.getElementById('checkout-btn')?.addEventListener('click', async (e) => 
     button.setAttribute('aria-busy', 'false');
   }
 });
+
+/**
+ * Muestra la confirmación del pedido con su número, en lugar del carrito.
+ * Se queda en esta página tanto para invitados como para usuarios logueados; el número siempre es visible.
+ * @param {{id:string, total:number}} order - Pedido devuelto por la API.
+ * @param {{isAuthenticated:boolean}} user - Usuario actual.
+ */
+function showOrderConfirmation(order, user) {
+  bannerEl.innerHTML = '';
+  summaryCard.hidden = true;
+  const accountLink = user.isAuthenticated
+    ? html`<a href="../mi-cuenta/mi-cuenta.html" class="button button--primary">Ver mis pedidos</a>`
+    : html`<a href="../../../index.html" class="button button--primary">Seguir comprando</a>`;
+  listEl.innerHTML = html`<article class="card empty-state order-confirm" role="status">
+    <h2>¡Pedido confirmado!</h2>
+    <p class="u-text-secondary">Tu número de pedido es</p>
+    <p class="order-confirm__number" id="order-confirm-id">${order.id}</p>
+    <p class="u-text-sm">Total: ${formatARS(order.total)}</p>
+    ${accountLink}
+  </article>`;
+}
 
 /**
  * Carga el catálogo desde la API (los precios y el stock del carrito salen de ahí) y dibuja el carrito.

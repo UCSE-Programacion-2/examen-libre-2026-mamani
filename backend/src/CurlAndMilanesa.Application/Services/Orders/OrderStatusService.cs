@@ -17,6 +17,11 @@ public sealed class OrderStatusService(IProductRepository products, IOrderReposi
     var target = OrderStatusCodes.Parse(status);
     var order = await orders.GetByIdAsync(orderId, ct) ?? throw new NotFoundException("Order", orderId);
 
+    if (!OrderStatusTransitions.CanTransition(order.Status, target))
+    {
+      throw new InvalidOrderStatusTransitionException();
+    }
+
     if (target == OrderStatus.Cancelled)
     {
       if (!await orders.TryTransitionToCancelledAsync(orderId, ct))
@@ -30,11 +35,6 @@ public sealed class OrderStatusService(IProductRepository products, IOrderReposi
       }
       return Order.Restore(order.Id, order.UserId, order.CustomerName, order.Email,
           order.Items, order.CreatedAtUtc, OrderStatus.Cancelled);
-    }
-
-    if (order.Status == OrderStatus.Cancelled)
-    {
-      throw new InvalidOrderStatusTransitionException();
     }
 
     var updated = Order.Restore(order.Id, order.UserId, order.CustomerName, order.Email,
