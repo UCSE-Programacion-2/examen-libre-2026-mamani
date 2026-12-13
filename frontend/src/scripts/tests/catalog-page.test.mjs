@@ -18,16 +18,36 @@ const { fetchCatalogPage, findProduct } = await import('../../api/products.js');
 
 /** Respuesta mínima compatible con fetch. */
 function reply(status, body) {
-  return { ok: status >= 200 && status < 300, status, text: async () => (body === undefined ? '' : JSON.stringify(body)) };
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => (body === undefined ? '' : JSON.stringify(body)),
+  };
 }
 
 /** Producto con la forma que devuelve la API. */
 function apiProduct(id, overrides = {}) {
-  return { id, name: `Producto ${id}`, price: 1000, category: 'minutas-rotiseria', rubro: 'rotiseria', description: '', imageUrl: '', caloriasAprox: 0, proteinasGramos: 0, porcionOTipo: 'Individual', stock: 5, ...overrides };
+  return {
+    id,
+    name: `Producto ${id}`,
+    price: 1000,
+    category: 'minutas-rotiseria',
+    rubro: 'rotiseria',
+    description: '',
+    imageUrl: '',
+    caloriasAprox: 0,
+    proteinasGramos: 0,
+    porcionOTipo: 'Individual',
+    stock: 5,
+    ...overrides,
+  };
 }
 
 /** Página de la API (PagedResponse). */
-function apiPage(items, { page = 1, pageSize = 12, totalCount = items.length, totalPages = 1 } = {}) {
+function apiPage(
+  items,
+  { page = 1, pageSize = 12, totalCount = items.length, totalPages = 1 } = {},
+) {
   return reply(200, { items, page, pageSize, totalCount, totalPages });
 }
 
@@ -43,7 +63,17 @@ test('fetchCatalogPage manda página, tamaño y todos los filtros con los nombre
     return apiPage([]);
   });
 
-  await fetchCatalogPage({ page: 2, pageSize: 12, query: 'pollo', rubro: 'rotiseria', categoria: 'viandas-fitness', minProteina: 40, maxPrecio: 12000, sortBy: 'price', sortDirection: 'desc' });
+  await fetchCatalogPage({
+    page: 2,
+    pageSize: 12,
+    query: 'pollo',
+    rubro: 'rotiseria',
+    categoria: 'viandas-fitness',
+    minProteina: 40,
+    maxPrecio: 12000,
+    sortBy: 'price',
+    sortDirection: 'desc',
+  });
 
   assert.equal(params.get('page'), '2');
   assert.equal(params.get('pageSize'), '12');
@@ -57,7 +87,13 @@ test('fetchCatalogPage manda página, tamaño y todos los filtros con los nombre
 });
 
 test('fetchCatalogPage devuelve los items con imagen y los datos de paginación de la API', async () => {
-  setFetchForTests(async () => apiPage([apiProduct(1, { imageUrl: 'http://img/1.jpg' }), apiProduct(2)], { page: 1, totalCount: 30, totalPages: 3 }));
+  setFetchForTests(async () =>
+    apiPage([apiProduct(1, { imageUrl: 'http://img/1.jpg' }), apiProduct(2)], {
+      page: 1,
+      totalCount: 30,
+      totalPages: 3,
+    }),
+  );
 
   const result = await fetchCatalogPage({ page: 1 });
 

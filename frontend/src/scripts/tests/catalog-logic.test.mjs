@@ -5,9 +5,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { toApiFilters, SORT_OPTIONS, PAGE_SIZE } = await import('../../views/catalog/catalog-logic.js');
+const { toApiFilters, SORT_OPTIONS, PAGE_SIZE } =
+  await import('../../views/catalog/catalog-logic.js');
 
-const empty = { query: '', rubro: 'Todos', categoria: 'Todas', minProteina: 0, maxPrecio: 0, sort: 'default' };
+const empty = {
+  query: '',
+  rubro: 'Todos',
+  categoria: 'Todas',
+  minProteina: 0,
+  maxPrecio: 0,
+  sort: 'default',
+};
 
 test('los valores "Todos", "Todas", 0 y texto vacío no viajan como filtro', () => {
   const filters = toApiFilters(empty, 1);
@@ -20,7 +28,17 @@ test('los valores "Todos", "Todas", 0 y texto vacío no viajan como filtro', () 
 });
 
 test('los filtros activos pasan con el nombre de la API y la búsqueda sin espacios sobrantes', () => {
-  const filters = toApiFilters({ query: '  pollo  ', rubro: 'rotiseria', categoria: 'viandas-fitness', minProteina: 40, maxPrecio: 12000, sort: 'default' }, 1);
+  const filters = toApiFilters(
+    {
+      query: '  pollo  ',
+      rubro: 'rotiseria',
+      categoria: 'viandas-fitness',
+      minProteina: 40,
+      maxPrecio: 12000,
+      sort: 'default',
+    },
+    1,
+  );
 
   assert.equal(filters.query, 'pollo');
   assert.equal(filters.rubro, 'rotiseria');

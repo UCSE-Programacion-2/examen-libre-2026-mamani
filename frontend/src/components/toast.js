@@ -18,7 +18,10 @@ let toastTimer = null;
  *        variant: 'success' para confirmaciones (verde y más visible), 'error' para fallos.
  *        duration: milisegundos visibles.
  */
-export function showToast(message, { variant = 'default', duration = variant === 'default' ? 2800 : 4500 } = {}) {
+export function showToast(
+  message,
+  { variant = 'default', duration = variant === 'default' ? 2800 : 4500 } = {},
+) {
   let toast = document.getElementById('app-toast');
   if (!toast) {
     toast = document.createElement('div');

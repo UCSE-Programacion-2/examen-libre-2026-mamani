@@ -18,7 +18,11 @@ const { refreshProducts, refreshAdminProducts } = await import('../../api/produc
 
 /** Respuesta mínima compatible con fetch. */
 function reply(status, body) {
-  return { ok: status >= 200 && status < 300, status, text: async () => (body === undefined ? '' : JSON.stringify(body)) };
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => (body === undefined ? '' : JSON.stringify(body)),
+  };
 }
 
 /** Página vacía con una sola página. */
@@ -54,7 +58,14 @@ test('refreshProducts({ q }) manda el texto como query, el nombre que lee el end
 test('refreshProducts pasa rubro, categoria, minProteina, maxPrecio, sortBy y sortDirection con sus nombres', async () => {
   const seen = capture();
 
-  await refreshProducts({ rubro: 'rotiseria', categoria: 'minutas-rotiseria', minProteina: 30, maxPrecio: 9000, sortBy: 'price', sortDirection: 'desc' });
+  await refreshProducts({
+    rubro: 'rotiseria',
+    categoria: 'minutas-rotiseria',
+    minProteina: 30,
+    maxPrecio: 9000,
+    sortBy: 'price',
+    sortDirection: 'desc',
+  });
 
   assert.equal(seen.params.get('rubro'), 'rotiseria');
   assert.equal(seen.params.get('categoria'), 'minutas-rotiseria');

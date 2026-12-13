@@ -18,7 +18,11 @@ const { refreshCurrentUser, getUser } = await import('../../api/session.js');
 
 /** Respuesta mínima compatible con fetch. */
 function reply(status, body) {
-  return { ok: status >= 200 && status < 300, status, text: async () => (body === undefined ? '' : JSON.stringify(body)) };
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => (body === undefined ? '' : JSON.stringify(body)),
+  };
 }
 
 /** Sesión iniciada con el usuario de prueba. */
@@ -44,7 +48,12 @@ test('refreshCurrentUser pide GET /api/auth/me con el Bearer y actualiza el nomb
     assert.equal(new URL(url).pathname, '/api/auth/me');
     assert.equal(init.method, 'GET');
     seenAuth = init.headers.Authorization;
-    return reply(200, { id: 'u-1', name: 'Ana Vieyra Gómez', email: 'ana@jujuy.com', role: 'client' });
+    return reply(200, {
+      id: 'u-1',
+      name: 'Ana Vieyra Gómez',
+      email: 'ana@jujuy.com',
+      role: 'client',
+    });
   });
 
   const user = await refreshCurrentUser();
@@ -68,7 +77,9 @@ test('refreshCurrentUser sin sesión no llama a la API y devuelve null', async (
 
 test('si /api/auth/me responde 404 la cuenta ya no existe y la sesión local se borra', async () => {
   signIn();
-  setFetchForTests(async () => reply(404, { status: 404, code: 'NOT_FOUND', detail: 'La cuenta no existe.' }));
+  setFetchForTests(async () =>
+    reply(404, { status: 404, code: 'NOT_FOUND', detail: 'La cuenta no existe.' }),
+  );
 
   const user = await refreshCurrentUser();
 

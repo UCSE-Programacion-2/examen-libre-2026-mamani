@@ -8,19 +8,37 @@ function createDocument() {
     activeElement: null,
     createElement(tag) {
       return {
-        tag, children: [], attributes: {}, listeners: {}, textContent: '',
-        setAttribute(name, value) { this.attributes[name] = value; },
-        append(...children) { this.children.push(...children); },
-        addEventListener(name, callback) { this.listeners[name] = callback; },
-        focus() { document.activeElement = this; },
-        remove() { document.body.children = document.body.children.filter((child) => child !== this); },
+        tag,
+        children: [],
+        attributes: {},
+        listeners: {},
+        textContent: '',
+        setAttribute(name, value) {
+          this.attributes[name] = value;
+        },
+        append(...children) {
+          this.children.push(...children);
+        },
+        addEventListener(name, callback) {
+          this.listeners[name] = callback;
+        },
+        focus() {
+          document.activeElement = this;
+        },
+        remove() {
+          document.body.children = document.body.children.filter((child) => child !== this);
+        },
       };
     },
-    addEventListener(name, callback) { listeners.set(name, callback); },
+    addEventListener(name, callback) {
+      listeners.set(name, callback);
+    },
     removeEventListener(name, callback) {
       if (listeners.get(name) === callback) listeners.delete(name);
     },
-    dispatch(event) { listeners.get('keydown')?.(event); },
+    dispatch(event) {
+      listeners.get('keydown')?.(event);
+    },
   };
   document.body = document.createElement('body');
   return document;
@@ -62,7 +80,12 @@ test('alerta de éxito admite etiqueta personalizada', async () => {
   const document = createDocument();
   globalThis.document = document;
   try {
-    const result = showAlertPopup({ title: 'Listo', message: 'Guardado', variant: 'success', buttonLabel: 'Cerrar' });
+    const result = showAlertPopup({
+      title: 'Listo',
+      message: 'Guardado',
+      variant: 'success',
+      buttonLabel: 'Cerrar',
+    });
     const [, dialog] = document.body.children[0].children;
     assert.equal(dialog.children[0].textContent, '✔');
     assert.match(dialog.children[0].className, /alert-popup__icon--success/);

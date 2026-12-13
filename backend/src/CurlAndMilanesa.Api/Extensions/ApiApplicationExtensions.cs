@@ -1,5 +1,4 @@
 using AutoMapper;
-using Microsoft.Extensions.Logging.Abstractions;
 using CurlAndMilanesa.Api.Mapping;
 using CurlAndMilanesa.Api.Seeding;
 using CurlAndMilanesa.Api.Validation;
@@ -10,6 +9,7 @@ using CurlAndMilanesa.Application.Services.Memberships;
 using CurlAndMilanesa.Application.Services.Orders;
 using CurlAndMilanesa.Application.Services.Sales;
 using FluentValidation;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CurlAndMilanesa.Api.Extensions;
 /// <summary>Registra los casos de uso y validadores de la API.</summary>
