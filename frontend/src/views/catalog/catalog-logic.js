@@ -17,7 +17,12 @@ export const SORT_OPTIONS = Object.freeze([
   { value: 'name-asc', label: 'Nombre A-Z', sortBy: 'name', sortDirection: 'asc' },
   { value: 'price-asc', label: 'Precio: menor a mayor', sortBy: 'price', sortDirection: 'asc' },
   { value: 'price-desc', label: 'Precio: mayor a menor', sortBy: 'price', sortDirection: 'desc' },
-  { value: 'protein-desc', label: 'Más proteína', sortBy: 'proteinasGramos', sortDirection: 'desc' },
+  {
+    value: 'protein-desc',
+    label: 'Más proteína',
+    sortBy: 'proteinasGramos',
+    sortDirection: 'desc',
+  },
 ]);
 
 /**

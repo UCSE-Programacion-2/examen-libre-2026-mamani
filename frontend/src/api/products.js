@@ -83,7 +83,13 @@ export async function fetchCatalogPage(filters = {}) {
     if (index === -1) catalogCache.push(item);
     else catalogCache[index] = item;
   }
-  return { items, page: data.page, pageSize: data.pageSize, totalCount: data.totalCount, totalPages: data.totalPages };
+  return {
+    items,
+    page: data.page,
+    pageSize: data.pageSize,
+    totalCount: data.totalCount,
+    totalPages: data.totalPages,
+  };
 }
 
 /**

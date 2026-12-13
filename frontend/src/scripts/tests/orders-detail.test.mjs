@@ -18,7 +18,11 @@ const { getOrder } = await import('../../api/orders.js');
 
 /** Respuesta mínima compatible con fetch. */
 function reply(status, body) {
-  return { ok: status >= 200 && status < 300, status, text: async () => (body === undefined ? '' : JSON.stringify(body)) };
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => (body === undefined ? '' : JSON.stringify(body)),
+  };
 }
 
 /** Pedido con la forma que devuelve la API (OrderResponse). */
@@ -45,7 +49,11 @@ beforeEach(() => {
 });
 
 test('getOrder pide GET /api/orders/{id} con el Bearer y devuelve el pedido en formato de interfaz', async () => {
-  saveSession({ accessToken: 'access-1', refreshToken: 'refresh-1', user: { id: 'u-1', name: 'Ana', email: 'ana@jujuy.com', role: 'client' } });
+  saveSession({
+    accessToken: 'access-1',
+    refreshToken: 'refresh-1',
+    user: { id: 'u-1', name: 'Ana', email: 'ana@jujuy.com', role: 'client' },
+  });
   let seen;
   setFetchForTests(async (url, init) => {
     seen = { path: new URL(url).pathname, method: init.method, auth: init.headers.Authorization };
@@ -74,7 +82,9 @@ test('getOrder codifica el id en la URL', async () => {
 });
 
 test('getOrder con un pedido inexistente lanza ApiError NOT_FOUND con el mensaje de la API', async () => {
-  setFetchForTests(async () => reply(404, { status: 404, code: 'NOT_FOUND', detail: "Order with id 'CM-9' was not found." }));
+  setFetchForTests(async () =>
+    reply(404, { status: 404, code: 'NOT_FOUND', detail: "Order with id 'CM-9' was not found." }),
+  );
 
   await assert.rejects(getOrder('CM-9'), (err) => {
     assert.ok(err instanceof ApiError);

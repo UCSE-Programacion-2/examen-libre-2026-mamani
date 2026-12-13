@@ -18,7 +18,11 @@ const { getSalesSummary } = await import('../../api/sales.js');
 
 /** Respuesta mínima compatible con fetch. */
 function reply(status, body) {
-  return { ok: status >= 200 && status < 300, status, text: async () => (body === undefined ? '' : JSON.stringify(body)) };
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => (body === undefined ? '' : JSON.stringify(body)),
+  };
 }
 
 /** Resumen con la forma SalesSummaryResponse de la API. */
@@ -37,16 +41,30 @@ beforeEach(() => {
 });
 
 test('getSalesSummary pide GET /api/admin/sales/summary con limitBestsellers y el Bearer de admin', async () => {
-  saveSession({ accessToken: 'admin-token', refreshToken: 'r', user: { id: 'a-1', name: 'Admin', email: 'admin@x.test', role: 'admin' } });
+  saveSession({
+    accessToken: 'admin-token',
+    refreshToken: 'r',
+    user: { id: 'a-1', name: 'Admin', email: 'admin@x.test', role: 'admin' },
+  });
   let seen;
   setFetchForTests(async (url, init) => {
-    seen = { path: new URL(url).pathname, query: new URL(url).searchParams.get('limitBestsellers'), method: init.method, auth: init.headers.Authorization };
+    seen = {
+      path: new URL(url).pathname,
+      query: new URL(url).searchParams.get('limitBestsellers'),
+      method: init.method,
+      auth: init.headers.Authorization,
+    };
     return reply(200, apiSummary);
   });
 
   const summary = await getSalesSummary(4);
 
-  assert.deepEqual(seen, { path: '/api/admin/sales/summary', query: '4', method: 'GET', auth: 'Bearer admin-token' });
+  assert.deepEqual(seen, {
+    path: '/api/admin/sales/summary',
+    query: '4',
+    method: 'GET',
+    auth: 'Bearer admin-token',
+  });
   assert.equal(summary.totalVentas, 45000);
   assert.equal(summary.bestsellers[0].name, 'Milanesa Napolitana Proteica');
 });
@@ -64,7 +82,9 @@ test('getSalesSummary usa 4 bestsellers por defecto, igual que la API', async ()
 });
 
 test('getSalesSummary sin permiso de admin lanza ApiError FORBIDDEN con el código de la API', async () => {
-  setFetchForTests(async () => reply(403, { status: 403, code: 'FORBIDDEN', detail: 'No tenés permiso para esta acción.' }));
+  setFetchForTests(async () =>
+    reply(403, { status: 403, code: 'FORBIDDEN', detail: 'No tenés permiso para esta acción.' }),
+  );
 
   await assert.rejects(getSalesSummary(), (err) => {
     assert.ok(err instanceof ApiError);

@@ -72,7 +72,11 @@ async function send(method, path, { body, auth = true } = {}) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'No hay conexión con el servidor.' });
+    throw new ApiError({
+      status: 0,
+      code: 'NETWORK_ERROR',
+      message: 'No hay conexión con el servidor.',
+    });
   }
 }
 
@@ -101,7 +105,12 @@ async function refreshSession() {
  */
 export async function request(method, path, options = {}) {
   const response = await send(method, path, options);
-  if (response.status === 401 && options.auth !== false && !options.retried && (await refreshSession())) {
+  if (
+    response.status === 401 &&
+    options.auth !== false &&
+    !options.retried &&
+    (await refreshSession())
+  ) {
     return request(method, path, { ...options, retried: true });
   }
   if (response.status === 204) return null;
@@ -131,9 +140,18 @@ export async function uploadFile(path, file) {
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   let response;
   try {
-    response = await fetchImpl(`${API_BASE_URL}${path}`, { method: 'POST', headers, credentials: 'include', body: form });
+    response = await fetchImpl(`${API_BASE_URL}${path}`, {
+      method: 'POST',
+      headers,
+      credentials: 'include',
+      body: form,
+    });
   } catch {
-    throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'No hay conexión con el servidor.' });
+    throw new ApiError({
+      status: 0,
+      code: 'NETWORK_ERROR',
+      message: 'No hay conexión con el servidor.',
+    });
   }
   const data = await response.json().catch(() => null);
   if (!response.ok) throw toApiError(response.status, data);

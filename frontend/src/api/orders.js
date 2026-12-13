@@ -6,12 +6,33 @@
  */
 
 import { request, ApiError } from './http-client.js';
+import { refreshCurrentUser, getUser } from './session.js';
 import { getCart, saveCart } from './cart.js';
 import { findProduct } from './products.js';
 import { ORDER_STATUS_CODE, ORDER_STATUS_LABEL } from './data.js';
 
 /** Datos que se envían cuando el comprador no tiene cuenta (la API los exige para pedidos anónimos). */
 const GUEST_CUSTOMER = { customerName: 'Cliente Invitado', customerEmail: 'invitado@jujuy.com' };
+
+const SESSION_EXPIRED_MESSAGE =
+  'Tu sesión venció. Iniciá sesión de nuevo para confirmar el pedido.';
+
+/**
+ * Renueva la sesión antes de confirmar un pedido de usuario logueado. Tras recargar, el access token ya no está en memoria.
+ * @returns {Promise<{error:{code:string, message:string}}|null>} null si sigue logueado; error si no, sin comprar como invitado.
+ */
+async function confirmSessionForOrder() {
+  try {
+    await refreshCurrentUser();
+  } catch (err) {
+    // Si la sesión local sigue, el fallo es de red u otro: se informa sin comprar.
+    if (getUser().isAuthenticated)
+      return { error: { code: err.code ?? 'SESSION_UNCONFIRMED', message: err.message } };
+  }
+  return getUser().isAuthenticated
+    ? null
+    : { error: { code: 'SESSION_EXPIRED', message: SESSION_EXPIRED_MESSAGE } };
+}
 
 /**
  * Convierte un pedido de la API al formato de la interfaz (estado con etiqueta, fecha legible).
@@ -24,7 +45,12 @@ export function toUi(o) {
     id: o.id,
     customer: o.customer,
     email: o.email,
-    items: o.items.map((i) => ({ productId: i.productId, name: i.name, qty: i.qty, price: i.price })),
+    items: o.items.map((i) => ({
+      productId: i.productId,
+      name: i.name,
+      qty: i.qty,
+      price: i.price,
+    })),
     subtotal: o.subtotal,
     savings: o.savings,
     total: o.total,
@@ -38,6 +64,7 @@ export function toUi(o) {
 
 /**
  * Confirma el carrito en la API y, si sale bien, vacía el carrito local.
+ * Si el usuario está logueado, primero renueva la sesión: sin renovar no se compra como invitado.
  * @param {{isAuthenticated:boolean, name:string, email:string}} user
  * @returns {Promise<{order:Object}|{error:{code:string, message:string, productId?:number, available?:number}}|null>}
  *          null si el carrito está vacío.
@@ -45,6 +72,11 @@ export function toUi(o) {
 export async function placeOrderFromCart(user) {
   const cart = getCart();
   if (cart.length === 0) return null;
+
+  if (user.isAuthenticated) {
+    const sessionError = await confirmSessionForOrder();
+    if (sessionError) return sessionError;
+  }
 
   const body = { items: cart.map((line) => ({ productId: line.productId, quantity: line.qty })) };
   if (!user.isAuthenticated) Object.assign(body, GUEST_CUSTOMER);
@@ -95,7 +127,8 @@ export async function getOrders() {
  * @returns {Promise<Object[]>}
  */
 export async function getAllOrders(filters = {}) {
-  const status = filters.status && filters.status !== 'Todos' ? ORDER_STATUS_CODE[filters.status] ?? '' : '';
+  const status =
+    filters.status && filters.status !== 'Todos' ? (ORDER_STATUS_CODE[filters.status] ?? '') : '';
   const items = [];
   let page = 1;
   let totalPages;
@@ -121,6 +154,15 @@ export async function getAllOrders(filters = {}) {
  */
 export async function updateOrderStatus(orderId, statusLabel) {
   const code = ORDER_STATUS_CODE[statusLabel];
-  if (!code) throw new ApiError({ status: 0, code: 'INVALID_STATUS', message: 'Estado de pedido no válido.' });
-  return toUi(await request('PATCH', `/api/admin/orders/${encodeURIComponent(orderId)}/status`, { body: { status: code } }));
+  if (!code)
+    throw new ApiError({
+      status: 0,
+      code: 'INVALID_STATUS',
+      message: 'Estado de pedido no válido.',
+    });
+  return toUi(
+    await request('PATCH', `/api/admin/orders/${encodeURIComponent(orderId)}/status`, {
+      body: { status: code },
+    }),
+  );
 }
