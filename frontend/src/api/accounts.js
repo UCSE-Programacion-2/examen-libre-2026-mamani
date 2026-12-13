@@ -21,7 +21,12 @@ export async function registerUser({ name, email, password }) {
   if (errors.name) return { error: { code: 'INVALID_NAME', message: errors.name } };
   if (errors.email) return { error: { code: 'INVALID_EMAIL', message: errors.email } };
   if (errors.password) return { error: { code: 'INVALID_PASSWORD', message: errors.password } };
-  return withSession(() => request('POST', '/api/auth/register', { body: { name: cleanName, email: cleanEmail, password }, auth: false }));
+  return withSession(() =>
+    request('POST', '/api/auth/register', {
+      body: { name: cleanName, email: cleanEmail, password },
+      auth: false,
+    }),
+  );
 }
 
 /**
@@ -31,8 +36,11 @@ export async function registerUser({ name, email, password }) {
  */
 export async function loginUser({ email, password }) {
   const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
-  if (!isValidEmail(cleanEmail)) return { error: { code: 'INVALID_EMAIL', message: 'Ingresá un correo válido.' } };
-  return withSession(() => request('POST', '/api/auth/login', { body: { email: cleanEmail, password }, auth: false }));
+  if (!isValidEmail(cleanEmail))
+    return { error: { code: 'INVALID_EMAIL', message: 'Ingresá un correo válido.' } };
+  return withSession(() =>
+    request('POST', '/api/auth/login', { body: { email: cleanEmail, password }, auth: false }),
+  );
 }
 
 /**
@@ -48,6 +56,12 @@ async function withSession(call) {
   } catch (err) {
     if (!(err instanceof ApiError)) throw err;
     const retryInSeconds = err.details?.retryInSeconds;
-    return { error: { code: err.code, message: err.message, ...(retryInSeconds ? { retryInSeconds } : {}) } };
+    return {
+      error: {
+        code: err.code,
+        message: err.message,
+        ...(retryInSeconds ? { retryInSeconds } : {}),
+      },
+    };
   }
 }

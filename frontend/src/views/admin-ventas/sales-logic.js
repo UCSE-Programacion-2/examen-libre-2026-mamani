@@ -10,9 +10,11 @@ import { ORDER_STATUS } from '../../api/data.js';
 /** Indica si el pedido cuenta para las ventas del mes UTC actual. */
 export function isInSalesScope(order, now = new Date()) {
   const created = new Date(order.createdAtUtc);
-  return order.status !== ORDER_STATUS.CANCELLED &&
+  return (
+    order.status !== ORDER_STATUS.CANCELLED &&
     created.getUTCFullYear() === now.getUTCFullYear() &&
-    created.getUTCMonth() === now.getUTCMonth();
+    created.getUTCMonth() === now.getUTCMonth()
+  );
 }
 
 /** Devuelve las transiciones disponibles desde el estado actual. */

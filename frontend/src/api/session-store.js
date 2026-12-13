@@ -24,7 +24,11 @@ export function getSession() {
   if (!stored?.user) return null;
   // Limpia tokens guardados por versiones anteriores que sí los escribían en localStorage.
   if (stored.accessToken || stored.refreshToken) writeJson(KEYS.SESSION, { user: stored.user });
-  return { accessToken: memoryAccessToken, accessTokenExpiresAtUtc: memoryAccessExpiresAtUtc, user: stored.user };
+  return {
+    accessToken: memoryAccessToken,
+    accessTokenExpiresAtUtc: memoryAccessExpiresAtUtc,
+    user: stored.user,
+  };
 }
 
 /** Access token actual (memoria) o null. Sin sesión o tras recargar, es null hasta el próximo refresh. */
@@ -67,5 +71,10 @@ export function clearSession() {
 export function currentUser() {
   const session = getSession();
   if (!session?.user) return { ...GUEST };
-  return { isAuthenticated: true, role: session.user.role, name: session.user.name, email: session.user.email };
+  return {
+    isAuthenticated: true,
+    role: session.user.role,
+    name: session.user.name,
+    email: session.user.email,
+  };
 }

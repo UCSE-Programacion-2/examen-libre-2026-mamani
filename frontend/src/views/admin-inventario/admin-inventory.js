@@ -79,7 +79,9 @@ function initInventoryPage() {
    * Usa data URL (FileReader) en vez de blob: porque la CSP de la página bloquea blob: en img-src.
    */
   function setImagePreview(file) {
-    imageName.textContent = file ? `${file.name} · ${(file.size / 1024).toFixed(0)} KB` : 'Ningún archivo seleccionado';
+    imageName.textContent = file
+      ? `${file.name} · ${(file.size / 1024).toFixed(0)} KB`
+      : 'Ningún archivo seleccionado';
     imageClear.hidden = !file;
     imageBox.classList.toggle('image-upload--filled', Boolean(file));
     if (!file) {
@@ -347,7 +349,9 @@ function initInventoryPage() {
     button.setAttribute('aria-busy', 'true');
     try {
       await new Promise((resolve) => setTimeout(resolve, 0));
-      const saved = idVal ? await updateProduct(Number(idVal), payload) : await createProduct(payload);
+      const saved = idVal
+        ? await updateProduct(Number(idVal), payload)
+        : await createProduct(payload);
       const file = document.getElementById('inv-image-file')?.files?.[0];
       if (file) await uploadProductImage(saved.id, file);
       showToast(idVal ? 'Producto actualizado.' : 'Producto creado.', { variant: 'success' });
@@ -369,7 +373,9 @@ function initInventoryPage() {
     document.getElementById('inv-id').value = '';
   });
 
-  refreshAdminProducts().then(render).catch((err) => showToast(err.message));
+  refreshAdminProducts()
+    .then(render)
+    .catch((err) => showToast(err.message));
 }
 
 if (requireAdmin(true)) {

@@ -219,7 +219,9 @@ grid.addEventListener('click', (e) => {
   updateCartBadge();
   const name = findProduct(Number(btn.dataset.add))?.name;
   showToast(
-    added ? `✔ ${name ? `"${name}"` : 'Producto'} agregado al carrito` : 'No hay más stock de este producto.',
+    added
+      ? `✔ ${name ? `"${name}"` : 'Producto'} agregado al carrito`
+      : 'No hay más stock de este producto.',
     added ? { variant: 'success' } : { variant: 'error' },
   );
 });

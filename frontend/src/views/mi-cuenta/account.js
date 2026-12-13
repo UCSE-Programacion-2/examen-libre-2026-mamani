@@ -139,10 +139,17 @@ async function init() {
     const membership = await getActiveMembership();
     if (membership) {
       const card = document.getElementById('membership-card');
-      const date = new Date(membership.endsAtUtc).toLocaleDateString('es-AR', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' });
+      const date = new Date(membership.endsAtUtc).toLocaleDateString('es-AR', {
+        timeZone: 'UTC',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      });
       card.querySelector('.membership-card__title').textContent = membership.productName;
-      card.querySelector('.membership-card__text').textContent = `Acceso sala de musculación · Vence el ${date}.`;
-      card.querySelector('.membership-card__code').textContent = `Presentá tu DNI o código #${membership.id} en recepción.`;
+      card.querySelector('.membership-card__text').textContent =
+        `Acceso sala de musculación · Vence el ${date}.`;
+      card.querySelector('.membership-card__code').textContent =
+        `Presentá tu DNI o código #${membership.id} en recepción.`;
       card.hidden = false;
     }
   } catch (err) {

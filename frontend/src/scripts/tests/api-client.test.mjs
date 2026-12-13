@@ -23,7 +23,11 @@ const { getUser, logoutUser } = await import('../../api/session.js');
 
 /** Respuesta mínima compatible con fetch. */
 function reply(status, body) {
-  return { ok: status >= 200 && status < 300, status, text: async () => (body === undefined ? '' : JSON.stringify(body)) };
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => (body === undefined ? '' : JSON.stringify(body)),
+  };
 }
 
 /** Producto con la forma que devuelve la API. */
@@ -60,7 +64,16 @@ beforeEach(() => {
 });
 
 test('un error ProblemDetails se convierte en ApiError con code y mensaje en español', async () => {
-  fakeApi(() => reply(409, { title: 'Conflict', status: 409, detail: 'Esos productos ya no tienen stock disponible.', code: 'OUT_OF_STOCK', productId: 1, available: 0 }));
+  fakeApi(() =>
+    reply(409, {
+      title: 'Conflict',
+      status: 409,
+      detail: 'Esos productos ya no tienen stock disponible.',
+      code: 'OUT_OF_STOCK',
+      productId: 1,
+      available: 0,
+    }),
+  );
   await assert.rejects(request('GET', '/api/x', { auth: false }), (err) => {
     assert.ok(err instanceof ApiError);
     assert.equal(err.code, 'OUT_OF_STOCK');
@@ -79,20 +92,38 @@ test('una falla de red se informa como NETWORK_ERROR', async () => {
 });
 
 test('ante 401 rota el refresh token una vez, reintenta y guarda la sesión nueva', async () => {
-  saveSession({ accessToken: 'viejo', refreshToken: 'r1', user: { id: 'u', name: 'Ana', email: 'ana@x.com', role: 'client' } });
+  saveSession({
+    accessToken: 'viejo',
+    refreshToken: 'r1',
+    user: { id: 'u', name: 'Ana', email: 'ana@x.com', role: 'client' },
+  });
   const seen = [];
   fakeApi((url, init) => {
     seen.push(url.pathname);
-    if (url.pathname === '/api/auth/me' && init.headers.Authorization === 'Bearer viejo') return reply(401, { code: 'UNAUTHORIZED', detail: 'No autorizado' });
-    if (url.pathname === '/api/auth/refresh') return reply(200, { user: { id: 'u', name: 'Ana', email: 'ana@x.com', role: 'client' }, accessToken: 'nuevo', refreshToken: 'r2' });
+    if (url.pathname === '/api/auth/me' && init.headers.Authorization === 'Bearer viejo')
+      return reply(401, { code: 'UNAUTHORIZED', detail: 'No autorizado' });
+    if (url.pathname === '/api/auth/refresh')
+      return reply(200, {
+        user: { id: 'u', name: 'Ana', email: 'ana@x.com', role: 'client' },
+        accessToken: 'nuevo',
+        refreshToken: 'r2',
+      });
     return reply(200, { id: 'u', name: 'Ana', email: 'ana@x.com', role: 'client' });
   });
   const me = await request('GET', '/api/auth/me');
   assert.equal(me.name, 'Ana');
   assert.deepEqual(seen, ['/api/auth/me', '/api/auth/refresh', '/api/auth/me']);
   assert.equal(getAccessToken(), 'nuevo', 'el access token renovado queda en memoria');
-  assert.equal(store.get('cm_session_v3').includes('accessToken'), false, 'el access token no se guarda en localStorage');
-  assert.equal(store.get('cm_session_v3').includes('refreshToken'), false, 'el refresh token nunca se guarda en JS');
+  assert.equal(
+    store.get('cm_session_v3').includes('accessToken'),
+    false,
+    'el access token no se guarda en localStorage',
+  );
+  assert.equal(
+    store.get('cm_session_v3').includes('refreshToken'),
+    false,
+    'el refresh token nunca se guarda en JS',
+  );
 });
 
 test('el catálogo se carga desde la API, usa imageUrl como image y queda en caché', async () => {
@@ -106,7 +137,12 @@ test('el catálogo se carga desde la API, usa imageUrl como image y queda en cac
 });
 
 test('el carrito respeta el stock del caché y el combo redondea como el backend', async () => {
-  fakeApi(() => catalogPage([apiProduct(1, { price: 1005, rubro: 'rotiseria', stock: 9 }), apiProduct(2, { price: 0, rubro: 'gimnasio', stock: 9 })]));
+  fakeApi(() =>
+    catalogPage([
+      apiProduct(1, { price: 1005, rubro: 'rotiseria', stock: 9 }),
+      apiProduct(2, { price: 0, rubro: 'gimnasio', stock: 9 }),
+    ]),
+  );
   await refreshProducts();
   assert.equal(addToCart(1, 20), true);
   assert.equal(getCart()[0].qty, 9);
@@ -120,7 +156,13 @@ test('el carrito respeta el stock del caché y el combo redondea como el backend
 test('confirmar con stock insuficiente devuelve el mensaje del frontend y conserva el carrito', async () => {
   fakeApi((url, init) => {
     if (url.pathname === '/api/products') return catalogPage([apiProduct(1, { name: 'Milanesa' })]);
-    if (url.pathname === '/api/orders') return reply(409, { code: 'OUT_OF_STOCK', detail: 'Esos productos ya no tienen stock disponible.', productId: 1, available: 2 });
+    if (url.pathname === '/api/orders')
+      return reply(409, {
+        code: 'OUT_OF_STOCK',
+        detail: 'Esos productos ya no tienen stock disponible.',
+        productId: 1,
+        available: 2,
+      });
     throw new Error(`ruta inesperada ${init.method} ${url.pathname}`);
   });
   await refreshProducts();
@@ -136,7 +178,19 @@ test('confirmar un pedido válido devuelve el pedido con etiqueta de estado y va
   fakeApi((url, init) => {
     if (url.pathname === '/api/products') return catalogPage([apiProduct(1)]);
     sent = JSON.parse(init.body);
-    return reply(201, { id: 'CM-2049', customer: 'Cliente Invitado', email: 'invitado@jujuy.com', items: [{ productId: 1, name: 'Producto 1', qty: 1, price: 1000 }], subtotal: 1000, savings: 0, total: 1000, hasCombo: false, status: 'PREPARING', createdAtUtc: '2026-12-08T00:00:00Z', totalItems: 1 });
+    return reply(201, {
+      id: 'CM-2049',
+      customer: 'Cliente Invitado',
+      email: 'invitado@jujuy.com',
+      items: [{ productId: 1, name: 'Producto 1', qty: 1, price: 1000 }],
+      subtotal: 1000,
+      savings: 0,
+      total: 1000,
+      hasCombo: false,
+      status: 'PREPARING',
+      createdAtUtc: '2026-12-08T00:00:00Z',
+      totalItems: 1,
+    });
   });
   await refreshProducts();
   addToCart(1, 1);
@@ -151,11 +205,23 @@ test('confirmar un pedido válido devuelve el pedido con etiqueta de estado y va
 test('un login incorrecto devuelve el mensaje de la API y un login correcto guarda la sesión', async () => {
   fakeApi((url, init) => {
     const body = JSON.parse(init.body);
-    if (body.password === 'mal') return reply(401, { code: 'INVALID_CREDENTIALS', detail: 'Correo o contraseña incorrectos.' });
-    return reply(200, { user: { id: 'u1', name: 'Lucía', email: body.email, role: 'admin' }, accessToken: 'a', refreshToken: 'r', accessTokenExpiresAtUtc: '', refreshTokenExpiresAtUtc: '' });
+    if (body.password === 'mal')
+      return reply(401, {
+        code: 'INVALID_CREDENTIALS',
+        detail: 'Correo o contraseña incorrectos.',
+      });
+    return reply(200, {
+      user: { id: 'u1', name: 'Lucía', email: body.email, role: 'admin' },
+      accessToken: 'a',
+      refreshToken: 'r',
+      accessTokenExpiresAtUtc: '',
+      refreshTokenExpiresAtUtc: '',
+    });
   });
   const bad = await loginUser({ email: 'lucia@x.com', password: 'mal' });
-  assert.deepEqual(bad, { error: { code: 'INVALID_CREDENTIALS', message: 'Correo o contraseña incorrectos.' } });
+  assert.deepEqual(bad, {
+    error: { code: 'INVALID_CREDENTIALS', message: 'Correo o contraseña incorrectos.' },
+  });
   const good = await loginUser({ email: 'lucia@x.com', password: 'bien-segura' });
   assert.equal(good.user.role, 'admin');
   assert.equal(getUser().role, 'admin');
@@ -163,7 +229,11 @@ test('un login incorrecto devuelve el mensaje de la API y un login correcto guar
 });
 
 test('cerrar sesión borra la sesión local aunque la API no responda', async () => {
-  saveSession({ accessToken: 'a', refreshToken: 'r', user: { id: 'u', name: 'Ana', email: 'ana@x.com', role: 'client' } });
+  saveSession({
+    accessToken: 'a',
+    refreshToken: 'r',
+    user: { id: 'u', name: 'Ana', email: 'ana@x.com', role: 'client' },
+  });
   fakeApi(() => {
     throw new TypeError('sin red');
   });

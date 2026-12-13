@@ -25,19 +25,25 @@ public sealed class OrdersController(IMediator mediator, IMapper mapper, IValida
   /// Sin sesión, <c>customerName</c> y <c>customerEmail</c> son obligatorios. Con sesión se usan el nombre y el correo de la cuenta.
   /// </remarks>
   /// <response code="201">Pedido creado. El encabezado <c>Location</c> apunta al pedido.</response>
+  /// <response code="401">Se envió un token inválido o vencido: el cliente debe renovar la sesión (no se toma como invitado).</response>
   /// <response code="404">Algún producto no existe (<c>NOT_FOUND</c>).</response>
   /// <response code="409">Falta stock de algún producto (<c>OUT_OF_STOCK</c>).</response>
   /// <response code="422">Datos inválidos (<c>VALIDATION_ERROR</c>) o carrito vacío (<c>EMPTY_CART</c>).</response>
   [HttpPost]
   [AllowAnonymous]
   [ProducesResponseType(typeof(OrderResponse), StatusCodes.Status201Created)]
+  [ProducesResponseType(StatusCodes.Status401Unauthorized)]
   [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
   [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
   [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
   public async Task<IActionResult> Place(PlaceOrderRequest request, CancellationToken ct)
   {
-    await validator.ValidateAndThrowAsync(request, ct);
     var authenticated = User.Identity?.IsAuthenticated == true;
+
+    // AllowAnonymous ignora un token inválido o vencido; sin esta comprobación se trataría como invitado (422).
+    if (!authenticated && Request.Headers.ContainsKey("Authorization")) return Unauthorized();
+
+    await validator.ValidateAndThrowAsync(request, ct);
 
     if (!authenticated) await guestValidator.ValidateAndThrowAsync(request, ct);
 

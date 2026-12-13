@@ -70,7 +70,9 @@
   background-color: var(--color-surface);
   border: 1.5px dashed var(--color-border);
   border-radius: var(--radius-md);
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .image-upload:hover {
