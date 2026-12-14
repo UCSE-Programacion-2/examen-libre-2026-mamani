@@ -16,5 +16,5 @@ export function updateCartBadge() {
   if (badge) badge.textContent = String(getCart().reduce((sum, line) => sum + line.qty, 0));
 }
 
-// ponytail: un listener global cubre todas las vistas; si hay muchos suscriptores, pasar a un store observable.
+//un listener global cubre todas las vistas; si hay muchos suscriptores, pasar a un store observable.
 window.addEventListener('cart:changed', updateCartBadge);
