@@ -28,6 +28,8 @@ export function getCart() {
  */
 export function saveCart(cart) {
   writeJson(KEYS.CART, cart);
+  // Avisa al contador del encabezado sin acoplar este módulo a la UI.
+  globalThis.window?.dispatchEvent(new Event('cart:changed'));
 }
 
 /**
