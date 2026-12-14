@@ -191,6 +191,15 @@ ordersList.addEventListener('click', async (e) => {
     showToast('Esos productos ya no tienen stock disponible.');
     return;
   }
+  // Aviso parcial: se muestra en el carrito después de la redirección.
+  if (addedCount < order.items.length) {
+    sessionStorage.setItem(
+      'cm_flash',
+      `Se agregaron ${addedCount} de ${order.items.length} productos: el resto no tiene stock.`,
+    );
+  }
+  // Lleva al carrito para confirmar: el pedido nuevo se crea recién al confirmar allí.
+  window.location.href = '../carrito/carrito.html';
 });
 
 /* ── Cerrar sesión ───────────────────────────────────────────────────── */
