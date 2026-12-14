@@ -227,6 +227,12 @@ function showOrderConfirmation(order, user) {
  * Carga el catálogo desde la API (los precios y el stock del carrito salen de ahí) y dibuja el carrito.
  */
 async function init() {
+  // Aviso dejado por "Repetir pedido" (mi-cuenta) antes de redirigir aquí.
+  const flash = sessionStorage.getItem('cm_flash');
+  if (flash) {
+    sessionStorage.removeItem('cm_flash');
+    showToast(flash);
+  }
   try {
     await refreshProducts();
   } catch (err) {
